@@ -1509,7 +1509,7 @@
   "diff.fan": "Superfan",
   "cat.ev_percy_fan": "Percy Jackson: Superfan",
   "game.ev_percy_fan": "El nivel para los verdaderos fans de Percy Jackson.",
-  "game.ev_percy_fan.long": "Solo preguntas difíciles sobre los libros y la serie: objetos, lugares, frases, rodaje. ¡Si aciertas, eres un auténtico semidiós! (Nada sobre el final del libro 3.)",
+  "game.ev_percy_fan.long": "Para los fans definitivos: pasajes muy precisos de los 5 libros (frases, objetos, lugares, detalles que solo conocen los lectores). Ninguna revelación sobre la muerte de un personaje.",
   "live.fan": "Superfan",
   "admin.tabStats": "Estadísticas",
   "admin.statsError": "No se pudieron cargar las estadísticas.",

@@ -1509,7 +1509,7 @@
   "diff.fan": "Superfan",
   "cat.ev_percy_fan": "Percy Jackson: Superfan",
   "game.ev_percy_fan": "The level for true Percy Jackson fans.",
-  "game.ev_percy_fan.long": "Only tricky questions on the books and the series: objects, places, lines, behind the scenes. Pass it and you're a true demigod! (Nothing about the end of book 3.)",
+  "game.ev_percy_fan.long": "For ultimate fans: very precise passages from all 5 books (lines, objects, places, details only readers know). No reveals about any character's death.",
   "live.fan": "Superfan",
   "admin.tabStats": "Statistics",
   "admin.statsError": "Could not load statistics.",
