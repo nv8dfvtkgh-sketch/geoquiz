@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatTime } from '../i18n';
+import { calm } from '../fx';
 import { sfx } from '../sound';
 import { useApp } from '../state';
 import { Leaderboard, TeamBars, TeamChip } from './common';
@@ -71,7 +72,7 @@ export function Final() {
           <p className="final-stars" aria-label={t('final.starsLabel', { n: stars })}>
             {[0, 1, 2].map((i) => <span key={i} className={i < stars ? 'on' : ''} style={{ '--i': i } as React.CSSProperties}>★</span>)}
           </p>
-          <h1 className={party === 'big' ? 'perfect' : ''}>{party === 'big' ? t('final.perfect') : t('final.scoreOf', { c: correct, n: total })}</h1>
+          <h1 className={party === 'big' ? 'perfect' : ''}>{party === 'big' ? t('final.perfect') : <CountUp to={correct}>{(c) => t('final.scoreOf', { c, n: total })}</CountUp>}</h1>
           <p className="muted">{accuracy} % · {formatTime(f.solo.timeMs)}{s.reward ? ` · +${s.reward.xp} XP` : ''}</p>
           {stars < 3 && total >= 3 && <p className="next-star">{t(missing > 1 ? 'final.nextStarMany' : 'final.nextStarOne', { n: missing })}</p>}
           {room.settings.soloMode === 'timed' && best && (
@@ -292,4 +293,18 @@ function SurvivalEnd({ correct, total, fx }: { correct: number; total: number; f
       <button type="button" className="text-btn final-home" onClick={leave}>{t('final.home')}</button>
     </div>
   );
+}
+
+/** Score qui défile de 0 à sa valeur (≈ 0,8 s). */
+function CountUp({ to, children }: { to: number; children: (n: number) => string }) {
+  const [n, setN] = useState(() => (calm() ? to : 0));
+  useEffect(() => {
+    if (calm() || to <= 0) { setN(to); return; }
+    const start = performance.now(), dur = Math.min(1200, 250 + to * 70);
+    let raf = 0;
+    const step = (now: number) => { const k = Math.min(1, (now - start) / dur); setN(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{children(n)}</>;
 }

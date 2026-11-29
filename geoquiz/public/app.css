@@ -2288,3 +2288,25 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .today .event-card.ev-daily { background: linear-gradient(135deg, #F59E0B, #EA580C); }
 .today .event-card.ev-week { background: linear-gradient(135deg, #7C3AED, #DB2777); }
 .today .event-card.ev-month { background: linear-gradient(135deg, #F97316, #DB2777 55%, #7C3AED); }
+
+/* ── Animations légères (validées le 29 nov.) ──────────────────────── */
+@keyframes fx-ripple { to { transform: scale(3); opacity: 0; } }
+@keyframes fx-rise { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 15% { transform: translate(-50%, -10px) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -90px) scale(1); opacity: 0; } }
+@keyframes fx-slide { from { transform: translateY(40px); opacity: 0; } }
+@keyframes fx-in { from { transform: translateY(16px) scale(.96); opacity: 0; } }
+@keyframes fx-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tile, .ch-card, .lv-chip, .event-card, .continue-card { transition: transform .12s ease; }
+.tile:active, .ch-card:active, .lv-chip:active, .event-card:active, .continue-card:active { transform: scale(.95); }
+.fx-ripple { position: fixed; z-index: 999; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 35%, transparent); pointer-events: none; animation: fx-ripple .5s ease-out forwards; }
+.fx-float { position: fixed; z-index: 999; pointer-events: none; font: 800 1.4rem var(--font-ui); color: #16A34A; text-shadow: 0 2px 0 #fff; white-space: nowrap; animation: fx-rise 1.2s ease-out forwards; }
+.setup { animation: fx-slide .35s cubic-bezier(.2, .8, .2, 1) both; }
+.options .opt:not(.good):not(.bad) { animation: fx-in .32s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.auto-next { position: relative; overflow: hidden; min-width: 220px; padding-bottom: 14px; }
+.auto-next::before, .auto-next-bar { content: ''; position: absolute; left: 14px; right: 14px; bottom: 7px; height: 4px; border-radius: 2px; }
+.auto-next::before { background: #ffffff4d; }
+.auto-next-bar { background: #fff; transform-origin: left; animation: fx-fill 4s linear forwards; }
+[dir='rtl'] .auto-next-bar { transform-origin: right; }
+@media (prefers-reduced-motion: reduce) {
+  .setup, .options .opt, .fx-ripple, .fx-float { animation: none; }
+  .tile:active, .ch-card:active, .lv-chip:active, .event-card:active, .continue-card:active { transform: none; }
+}

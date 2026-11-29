@@ -22,3 +22,36 @@ export function burst(el: Element | null | undefined, chars = ['✨', '⭐', '�
     setTimeout(() => e.remove(), 1200);
   }
 }
+
+/** Petit texte (« +100 points ») qui s'envole au-dessus d'un élément. */
+export function floatText(el: Element | null | undefined, text: string) {
+  if (!el || calm()) return;
+  const r = el.getBoundingClientRect();
+  const e = document.createElement('span');
+  e.className = 'fx-float';
+  e.setAttribute('aria-hidden', 'true');
+  e.textContent = text;
+  e.style.left = `${r.left + r.width / 2}px`;
+  e.style.top = `${r.top - 6}px`;
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 1300);
+}
+
+/** Onde au toucher sur les tuiles, cartes et boutons (installée une fois au démarrage). */
+let rippleOn = false;
+export function installRipple() {
+  if (rippleOn || typeof document === 'undefined') return;
+  rippleOn = true;
+  document.addEventListener('pointerdown', (ev) => {
+    if (calm()) return;
+    const t = (ev.target as Element | null)?.closest?.('.tile, .ch-card, .lv-chip, .lv-card, .event-card, .continue-card');
+    if (!t) return;
+    const r = document.createElement('span');
+    r.className = 'fx-ripple';
+    r.setAttribute('aria-hidden', 'true');
+    r.style.left = `${ev.clientX}px`;
+    r.style.top = `${ev.clientY}px`;
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 600);
+  }, { capture: true, passive: true });
+}

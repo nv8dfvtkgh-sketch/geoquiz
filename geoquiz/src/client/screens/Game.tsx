@@ -9,7 +9,7 @@ import { markDailyDone } from '../dailyLock';
 import { RoadSign } from '../RoadSign';
 import { Jersey, MysteryFlag, OrderBoard, RaceTrack, SoundClip } from '../GameExtras';
 import { autoRead, hasVoice, speak, stopSpeaking } from '../speech';
-import { burst } from '../fx';
+import { burst, floatText } from '../fx';
 import { FlagImg, Hearts, Leaderboard, TeamBars, TeamChip } from './common';
 import { ChestCard, ChestNews, ReactionBar, ReactionLayer, WagerPanel } from '../Party';
 
@@ -210,7 +210,7 @@ function Play({ q }: { q: QuestionMsg }) {
         <MapView spec={q.map} highlight={q.highlight} marks={reveal?.id ? { [reveal.id]: fb?.correct ? 'good' : 'reveal' } : {}} t={t} />
       )}
 
-      {q.kind === 'mcq' && <Options q={q} chosen={fb?.value} correctId={reveal?.optionId ?? (fb?.correct ? fb.value : undefined)} wrongId={fb && !fb.correct ? fb.value : undefined} onPick={locked ? undefined : answer} hidden={s.jokers?.q === q.index ? s.jokers.removed : undefined} />}
+      {q.kind === 'mcq' && <Options q={q} chosen={fb?.value} correctId={reveal?.optionId ?? (fb?.correct ? fb.value : undefined)} wrongId={fb && !fb.correct ? fb.value : undefined} onPick={locked ? undefined : answer} hidden={s.jokers?.q === q.index ? s.jokers.removed : undefined} gain={fb?.correct && fb.points > 0 ? t('play.points', { n: fb.points }) : undefined} />}
 
       {q.kind === 'type' && <TypeBox key={q.index} disabled={locked} onSubmit={answer} numeric={q.category === 'calc'} />}
 
@@ -247,11 +247,16 @@ function Progress({ q }: { q: QuestionMsg }) {
   );
 }
 
-function Options({ q, chosen, correctId, wrongId, onPick, hidden }: { q: QuestionMsg; chosen?: string; correctId?: string; wrongId?: string; onPick?: (v: string) => void; hidden?: string[] }) {
+function Options({ q, chosen, correctId, wrongId, onPick, hidden, gain }: { q: QuestionMsg; chosen?: string; correctId?: string; wrongId?: string; onPick?: (v: string) => void; hidden?: string[]; gain?: string }) {
   const flags = q.options!.some((o) => o.flag);
   const box = useRef<HTMLDivElement>(null);
   // Bonne réponse de ma part : la case « saute » et des étoiles jaillissent.
-  useEffect(() => { if (correctId && chosen === correctId) burst(box.current?.querySelector('.opt.good')); }, [correctId, chosen]);
+  useEffect(() => {
+    if (!correctId || chosen !== correctId) return;
+    const el = box.current?.querySelector('.opt.good');
+    burst(el);
+    if (gain) floatText(el, gain);
+  }, [correctId, chosen]);
   return (
     <div ref={box} className={`options ${flags ? 'flags' : ''}`}>
       {q.options!.map((o, i) => {
@@ -324,7 +329,7 @@ function Status({ q }: { q: QuestionMsg }) {
         </div>
         {reveal?.flag && <FlagImg token={reveal.flag} className="flag small" />}
         {room.settings.soloMode !== 'timed' && (
-          <button type="button" className="btn primary" autoFocus onClick={() => send({ t: 'next' })}>{last ? t('play.finish') : t('play.next')}</button>
+          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} />
         )}
       </div>
     );
@@ -497,5 +502,24 @@ function Presenter({ q }: { q: QuestionMsg }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** « Question suivante » : passe tout seul après 4 s, avec une barre qui se remplit.
+ *  Un toucher avance tout de suite. */
+function AutoNext({ label, onGo }: { label: string; onGo: () => void }) {
+  const [left, setLeft] = useState(4);
+  const done = useRef(false);
+  const go = () => { if (done.current) return; done.current = true; onGo(); };
+  useEffect(() => {
+    const iv = setInterval(() => setLeft((n) => n - 1), 1000);
+    const to = setTimeout(go, 4000);
+    return () => { clearInterval(iv); clearTimeout(to); };
+  }, []);
+  return (
+    <button type="button" className="btn primary auto-next" autoFocus onClick={go}>
+      {label}{left > 0 ? ` · ${left} s` : ''}
+      <span className="auto-next-bar" aria-hidden="true" />
+    </button>
   );
 }

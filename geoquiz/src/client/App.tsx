@@ -28,6 +28,8 @@ import { reportPlay } from './stats';
 import { BoardOnline, DuelScreen } from './screens/Duels';
 import { TriviaScreen } from './screens/Trivia';
 import { GeoMastersScreen } from './screens/GeoMasters';
+import { installRipple } from './fx';
+installRipple();
 import { earnCollector, earnSticker, syncAlbum } from './album';
 
 // Écrans moins fréquents : chargés à la demande (morceaux séparés de app.js).
