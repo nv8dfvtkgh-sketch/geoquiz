@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LIMITS, type Difficulty, type QType, type RoomKind, type Settings, type ZoneInfo } from '../../shared/protocol';
 import { FAN_BASE, FAN_LEVEL, findGame, Icon } from '../games';
+import { askAccount } from '../guest';
 import { createGame, net } from '../net';
 import { useApp } from '../state';
 import { api, lockedFor } from '../account';
@@ -53,6 +54,7 @@ export function Setup() {
   if (!catalog) return <div className="loading" />;
 
   const play = (kind: RoomKind) => {
+    if (kind === 'duel' && !me) { askAccount('duel'); return; }
     setSettings(cfg);
     createGame({ kind, settings: cfg, hostPlays: kind === 'room' ? hostPlays : true, reviewToken: review ? auth ?? '' : undefined }, name, lang).then(fail);
   };
@@ -140,7 +142,7 @@ export function Setup() {
             </button>
           ))}
           {fanGame && !editing && (
-            <button type="button" className="seg-fan" aria-pressed={!!fanOf} onClick={() => { if (!fanOf) openGame(fanGame); }}>🔥 {t('diff.fan')}</button>
+            <button type="button" className="seg-fan" aria-pressed={!!fanOf} onClick={() => { if (!fanOf) openGame(fanGame); }}>🔥 {t('diff.fan')}{!me && ' 🔒'}</button>
           )}
         </div>
         {cfg.qtype === 'auto' && (cat?.qtypes.length ?? 0) > 1 && <p className="hint">{t('setup.autoHint')}</p>}
@@ -223,7 +225,7 @@ export function Setup() {
               )}
               {!review && (
                 <div className="play-bar-row">
-                  <button type="button" className="how-btn" onClick={() => play('duel')}>⚔️ {t('setup.duelShort')}</button>
+                  <button type="button" className="how-btn" onClick={() => play('duel')}>⚔️ {t('setup.duelShort')}{!me && ' 🔒'}</button>
                   <button type="button" className="how-btn" onClick={() => play('room')}>👥 {t('setup.roomShort')}</button>
                 </div>
               )}

@@ -4,6 +4,8 @@ import { createGame, joinGame, lastGame } from '../net';
 import { HomeworkCard } from './School';
 import { liveFor, monthFor, useEvents, weekFor } from '../events';
 import { LiveBlock } from './Events';
+import { Lock } from './Gate';
+import { ACCOUNT_GAMES, askAccount } from '../guest';
 import { loadPopular } from '../stats';
 import { cameFrom } from './Puzzles';
 import { chooseDuel } from './Duels';
@@ -95,6 +97,7 @@ function Games() {
       {g.soon && <span className="tile-soon">{t('home.soon')}</span>}
       {isFresh(g) && !g.soon && !starsOf(me, g.id)?.some(Boolean) && <span className="tile-dot" aria-label={t('home.new')} />}
       {!g.soon && <Stars list={starsOf(me, g.id)} />}
+      {!me && ACCOUNT_GAMES.has(g.id) && <Lock title={t('lock.badge')} />}
     </button>
   );
 
@@ -130,6 +133,13 @@ function Games() {
           <span className="continue-text"><strong>{t('home.continue')}</strong><small>{[t(`cat.${last.category}`), zoneLabel, t(`diff.${last.difficulty}`)].filter(Boolean).join(' · ')}</small></span>
           <span className="continue-go">{t('home.play')}</span>
         </button>
+      ) : !me ? (
+        // Invité qui débute : on lance un jeu ouvert à tous (le défi du jour demande un compte).
+        <button type="button" className="continue-card" onClick={() => openGame('flags')}>
+          <span className="continue-ic"><Icon name="flag" size={26} /></span>
+          <span className="continue-text"><strong>{t('home.start')}</strong><small>{t('home.startHint')}</small></span>
+          <span className="continue-go">{t('home.play')}</span>
+        </button>
       ) : (
         <button type="button" className="continue-card daily" onClick={() => openGame('daily')}>
           <span className="continue-ic"><Icon name="calendar" size={26} /></span>
@@ -155,7 +165,7 @@ function Games() {
               <span><small>{t('week.label')}</small><strong>{week.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
                 {weekCol && <em className="week-col">{haveCol ? t('col.won') : t('col.toWin')}</em>}</span>
               {weekCol && <span className={`sticker mini collector ${weekCol.theme} ${haveCol ? '' : 'locked'}`} aria-hidden="true">{weekCol.e}</span>}
-              <span className="week-go">{t('home.play')}</span>
+              <span className="week-go">{me ? t('home.play') : '🔒'}</span>
             </button>
           )}
         </div>
@@ -167,13 +177,13 @@ function Games() {
           <span><small>{t('month.label')}</small><strong>{month.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
             {monthCol && <em className="week-col">{haveMonthCol ? t('col.won') : t('month.colToWin', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</em>}</span>
           {monthCol && <span className={`sticker mini collector ${monthCol.theme} ${haveMonthCol ? '' : 'locked'}`} aria-hidden="true">{monthCol.e}</span>}
-          <span className="week-go">{t('home.play')}</span>
+          <span className="week-go">{me ? t('home.play') : '🔒'}</span>
         </button>
       )}
 
       <div className="quick-row">
         <button type="button" className={`quick ${joinOpen ? 'on' : ''}`} onClick={() => setJoinOpen(!joinOpen)}><span aria-hidden="true">🔗</span><span><strong>{t('home.joinShort')}</strong><small>{t('home.joinHint')}</small></span></button>
-        <button type="button" className="quick" onClick={() => (last ? createGame({ kind: 'duel', settings: last }, name, lang).then(fail) : openGame('flags'))}><span aria-hidden="true">⚔️</span><span><strong>{t('home.duelShort')}</strong><small>{last ? t(`cat.${last.category}`) : t('home.duelHint')}</small></span></button>
+        <button type="button" className="quick" onClick={() => (!me ? askAccount('duel') : last ? createGame({ kind: 'duel', settings: last }, name, lang).then(fail) : openGame('flags'))}>{!me && <Lock title={t('lock.badge')} />}<span aria-hidden="true">⚔️</span><span><strong>{t('home.duelShort')}</strong><small>{last ? t(`cat.${last.category}`) : t('home.duelHint')}</small></span></button>
       </div>
       {joinOpen && (
         <form className="join" onSubmit={join}>

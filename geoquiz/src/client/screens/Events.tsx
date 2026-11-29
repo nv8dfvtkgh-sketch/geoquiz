@@ -41,7 +41,7 @@ export function LiveBlock() {
 
 /** Page « Événements » : une grande carte par événement. */
 export function EventsScreen() {
-  const { t, lang, openGame, go } = useApp();
+  const { t, lang, openGame, go, me } = useApp();
   const evs = useEvents();
   const live = liveFor(evs);
   const wk = weekFor(evs);
@@ -68,7 +68,7 @@ export function EventsScreen() {
               {col && <span className={`sticker mini collector ${col.theme} ${album[col.id] ? '' : 'locked'}`} aria-hidden="true">{col.e}</span>}
               <div className="lv-meta"><b>{t('live.count', { n: l.count })}</b><span>{col ? (album[col.id] ? t('col.won') : t('live.collector')) : t(`live.about.${l.game}`)}</span></div>
               <div className="lv-btns">
-                {FAN_LEVEL[l.game] && <button type="button" className="btn lv-fan" onClick={() => openGame(FAN_LEVEL[l.game])}>🔥 {t('live.fan')}</button>}
+                {FAN_LEVEL[l.game] && <button type="button" className="btn lv-fan" onClick={() => openGame(FAN_LEVEL[l.game])}>🔥 {t('live.fan')}{!me && ' 🔒'}</button>}
                 <button type="button" className="btn primary lv-play" onClick={() => openGame(l.game)}>{t('home.play')}</button>
               </div>
             </div>

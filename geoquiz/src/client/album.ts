@@ -3,6 +3,7 @@
 import { albumPageFor, ALBUM, COLLECTOR_MIN, COLLECTORS, STICKERS, STICKER_IDS, type Sticker } from '../shared/stickers';
 import { loadEvents, monthFor, weekFor } from './events';
 import { api, savedAuth } from './account';
+import { addPending, clearPending, loadPending } from './guest';
 
 const KEY = 'gq.album';
 export type Album = Record<string, number>;
@@ -46,6 +47,12 @@ export async function earnSticker(key?: string, game?: string) {
   const page = await pageFor(game);
   const a = loadAlbum();
   const st = draw(a, page);
+  if (!savedAuth()) {
+    // Invité : l'autocollant est mis de côté, il rejoindra l'album à la création du compte.
+    addPending(st.id);
+    window.dispatchEvent(new CustomEvent('gq:sticker', { detail: { id: st.id, isNew: !a[st.id], locked: true, pending: loadPending().length } }));
+    return;
+  }
   const isNew = !a[st.id];
   a[st.id] = Math.min(99, (a[st.id] ?? 0) + 1);
   saveAlbum(a);
@@ -56,6 +63,7 @@ export async function earnSticker(key?: string, game?: string) {
 
 /** Défi de la semaine terminé : le collector de la semaine si au moins la moitié est juste. */
 export async function earnCollector(correct: number, total: number, game: 'week' | 'month' = 'week') {
+  if (!savedAuth()) return;
   if (!total || correct / total < COLLECTOR_MIN) return;
   const ev = await loadEvents().catch(() => null);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' }); // dates des défis : heure du Maroc
@@ -73,6 +81,9 @@ export async function earnCollector(correct: number, total: number, game: 'week'
 /** Connexion : l'album de l'appareil et celui du compte sont réunis (le plus grand nombre gagne). */
 export async function syncAlbum(token: string, server: Album | undefined) {
   const local = loadAlbum();
+  // Autocollants gagnés en invité avant la connexion : on les verse dans l'album.
+  for (const id of loadPending()) if (STICKER_IDS.has(id)) local[id] = Math.min(99, (local[id] ?? 0) + 1);
+  clearPending();
   const merged: Album = { ...(server ?? {}) };
   let push = false;
   for (const [k, n] of Object.entries(local)) {

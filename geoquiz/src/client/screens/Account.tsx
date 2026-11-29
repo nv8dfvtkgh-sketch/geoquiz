@@ -1,5 +1,7 @@
 // Compte joueur : inscription / connexion, profil (niveau, badges, progression), classement,
 // et carte des gains en fin de partie.
+import { loadPending } from '../guest';
+import { GuestPerks } from './Gate';
 import { Avatar, AvatarDresser } from './Collect';
 import type { Look as Look2 } from '../../shared/stickers';
 import { useEffect, useMemo, useState } from 'react';
@@ -299,6 +301,8 @@ export function SignIn() {
         <h1>{t('account.title')}</h1>
         <p>{t('account.why')}</p>
       </div>
+      {loadPending().length > 0 && <p className="lock-pending">🗂️ {t('lock.pending', { n: loadPending().length })}</p>}
+      <GuestPerks />
       {s.error && <p className="error" role="alert">{t(`err.${s.error}`)}</p>}
       <AccountForm onDone={() => go('home')} />
     </div>
@@ -516,10 +520,20 @@ export function RewardCard() {
   const r: Reward | undefined = s.reward;
   if (!s.finished?.players.some((p) => p.id === s.you)) return null; // animateur qui ne joue pas
   if (!me) {
+    // Invité : ce qu'il aurait gagné avec un compte.
+    const f = s.finished!;
+    const mine = f.players.find((p) => p.id === s.you);
+    const pending = loadPending().length;
     return (
       <div className="reward guest">
-        <p>{t('reward.guest')}</p>
-        <button type="button" className="btn primary" onClick={() => go('signin')}>{t('account.create')}</button>
+        <h3>🔒 {t('reward.missedTitle')}</h3>
+        <ul className="reward-missed">
+          <li><span aria-hidden="true">⭐</span>{t('reward.missedXp')}</li>
+          <li><span aria-hidden="true">🗂️</span>{pending ? t('reward.missedStickers', { n: pending }) : t('reward.missedSticker')}</li>
+          {mine && <li><span aria-hidden="true">🏆</span>{t('reward.missedRank', { score: mine.score })}</li>}
+          <li><span aria-hidden="true">📈</span>{t('reward.missedProgress')}</li>
+        </ul>
+        <button type="button" className="btn primary wide" onClick={() => { go('signin'); window.scrollTo(0, 0); }}>{t('reward.keepAll')}</button>
       </div>
     );
   }

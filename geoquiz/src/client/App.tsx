@@ -21,6 +21,8 @@ import { BottomNav, NAV_SCREENS, RankingsScreen, TodayScreen } from './Nav';
 import { SettingsButton } from './Settings';
 import { CapwordScreen, CompassScreen, GlobleScreen } from './screens/Puzzles';
 import { AlbumScreen, BetterToast, StickerToast } from './screens/Collect';
+import { LockSheet } from './screens/Gate';
+import { askAccount, LOCK_OF, needsAccount, screenNeedsAccount } from './guest';
 import { reportPlay } from './stats';
 import { BoardOnline, DuelScreen } from './screens/Duels';
 import { TriviaScreen } from './screens/Trivia';
@@ -179,8 +181,8 @@ export function App() {
   const ctx = {
     s, t, lang, catalog, name, settings, send,
     setLang: (l: Lang) => { void loadLang(l).then(() => { setLangState(l); if (s.room) net.send({ t: 'lang', lang: l }); }); },
-    go: (screen: typeof s.screen, setupKind?: typeof s.setupKind) => dispatch({ type: 'go', screen, setupKind }),
-    openGame: (game: string) => { dispatch({ type: 'openGame', game }); window.scrollTo(0, 0); },
+    go: (screen: typeof s.screen, setupKind?: typeof s.setupKind) => { if (screenNeedsAccount(screen)) { askAccount(LOCK_OF[screen] ?? 'progress'); return; } dispatch({ type: 'go', screen, setupKind }); },
+    openGame: (game: string) => { if (needsAccount(game)) { askAccount(LOCK_OF[game] ?? 'progress'); return; } dispatch({ type: 'openGame', game }); window.scrollTo(0, 0); },
     openQuiz: (screen: typeof s.screen, quiz?: { id: string; token?: string }) => { dispatch({ type: 'openQuiz', screen, quiz }); window.scrollTo(0, 0); },
     setName: (n: string) => { setNameState(n); try { localStorage.setItem('gq.name', n); } catch {} },
     setSettings: (x: Settings) => { setSettingsState(x); try { localStorage.setItem('gq.settings', JSON.stringify(x)); } catch {} },
@@ -253,6 +255,7 @@ export function App() {
         </main>
         {NAV_SCREENS.includes(s.screen) && look && <BottomNav />}
         <StickerToast />
+        <LockSheet />
         <BetterToast />
       </div>
     </AppCtx.Provider>

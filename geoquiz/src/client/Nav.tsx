@@ -6,6 +6,8 @@ import { FAMILIES, Icon, type GameDef } from './games';
 import type { Screen } from './state';
 import { useApp } from './state';
 import { monthFor, useEvents, weekFor } from './events';
+import { Lock } from './screens/Gate';
+import { ACCOUNT_GAMES } from './guest';
 import { HomeworkCard } from './screens/School';
 import { DailyBoard } from './screens/Setup';
 import { LeaderboardScreen, Stars } from './screens/Account';
@@ -87,21 +89,21 @@ export function TodayScreen() {
         <button type="button" className="event-card" onClick={() => openGame('daily')}>
           <span className="event-emoji" aria-hidden="true">{theme.emoji}</span>
           <span><strong>{t('cat.daily')} · {theme.names[lang]}</strong><small>{t('daily.themeHint')}</small></span>
-          <span aria-hidden="true">›</span>
+          <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}
       {week && (
         <button type="button" className="event-card" onClick={() => openGame('week')}>
           <span className="event-emoji" aria-hidden="true">{week.emoji}</span>
           <span><strong>{week.names[lang]}</strong><small>{t('event.until', { date: new Date(week.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
-          <span aria-hidden="true">›</span>
+          <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}
       {month && (
         <button type="button" className="event-card" onClick={() => openGame('month')}>
           <span className="event-emoji" aria-hidden="true">{month.emoji}</span>
           <span><strong>{month.names[lang]}</strong><small>{t('event.until', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
-          <span aria-hidden="true">›</span>
+          <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}
       <div className="tiles">
@@ -111,6 +113,7 @@ export function TodayScreen() {
             <span className="tile-name">{t(`cat.${g.id}`)}</span>
             {g.id === 'review' && !!me?.reviewDue && <span className="tile-count">{me.reviewDue}</span>}
             {!g.screen && <Stars list={starsOf(me, g.id)} />}
+            {!me && ACCOUNT_GAMES.has(g.id) && <Lock title={t('lock.badge')} />}
           </button>
         ))}
       </div>

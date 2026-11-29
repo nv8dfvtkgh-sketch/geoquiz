@@ -2165,3 +2165,32 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .st-detail { margin-top: 14px; border-top: 2px solid var(--border); padding-top: 12px; }
 .st-detail .seg { flex-wrap: wrap; }
 .st-card > p.small { margin: 10px 0 0; }
+
+/* Mode invité : cadenas, fenêtre « Crée ton compte », récompenses manquées */
+.tile, .quick { position: relative; }
+.lock-badge { position: absolute; top: 8px; inset-inline-end: 8px; font-size: .85rem; background: var(--card, #fff); border-radius: 999px; width: 24px; height: 24px; display: grid; place-items: center; box-shadow: 0 1px 4px #0002; }
+.quick .lock-badge { top: 6px; }
+.lock-backdrop { position: fixed; inset: 0; background: #0008; z-index: 1000; display: grid; place-items: end center; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); animation: lock-fade .15s ease; }
+@media (min-width: 600px) { .lock-backdrop { place-items: center; } }
+@keyframes lock-fade { from { opacity: 0; } }
+.lock-sheet { background: var(--card, #fff); color: var(--ink); border-radius: 24px; padding: 22px 20px 16px; width: min(460px, 100%); max-height: 90vh; overflow-y: auto; text-align: center; box-shadow: 0 20px 60px #0005; }
+.lock-sheet h2 { margin: 4px 0 6px; font-size: 1.25rem; }
+.lock-sheet > p { margin: 0 0 10px; color: var(--ink-2); }
+.lock-icon { font-size: 2.2rem; }
+.lock-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; align-items: center; }
+.lock-pending { background: #FEF3C7; color: #92400E; border-radius: 12px; padding: 8px 12px; font-size: .9rem; text-align: start; }
+.perks { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; text-align: start; }
+.perks li { display: flex; gap: 10px; align-items: center; font-size: .92rem; }
+.perks li span { width: 1.6em; text-align: center; flex: none; }
+.perks.compact li { font-size: .85rem; }
+.sticker-toast.locked .sticker { position: relative; filter: grayscale(.4); }
+.sticker-lock { position: absolute; bottom: -4px; inset-inline-end: -6px; font-size: .8rem; }
+.album-guest { background: #FEF3C7; color: #92400E; border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.album-guest p { margin: 0; flex: 1 1 220px; }
+.reward.guest h3 { margin: 0 0 8px; font-size: 1rem; }
+.reward-missed { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; text-align: start; }
+.reward-missed li { display: flex; gap: 10px; align-items: center; opacity: .85; }
+.lock-more { margin-top: 10px; text-align: start; }
+.lock-more summary { cursor: pointer; color: var(--accent, #0071E3); font-weight: 600; text-align: center; list-style-position: inside; }
+.quick > .lock-badge { position: absolute; }
+.sticker-toast.locked { flex-wrap: wrap; } .sticker-toast.locked .sticker-toast-text { flex: 1 1 180px; }

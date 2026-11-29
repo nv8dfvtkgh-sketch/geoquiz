@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { ChallengeEntry, ChallengeView } from '../shared/protocol';
 import { openWhatsApp } from './geo';
+import { askAccount } from './guest';
 import { formatTime } from './i18n';
 import { createGame } from './net';
 import { useApp } from './state';
@@ -25,7 +26,7 @@ function Board({ results, me }: { results: ChallengeEntry[]; me?: string }) {
 
 /** Fin de partie solo : « Défier un ami » puis partage (WhatsApp, autre appli, lien). */
 export function ChallengeShare() {
-  const { t, s, send, name } = useApp();
+  const { t, s, send, name, me } = useApp();
   const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState(false);
   const room = s.room!;
@@ -50,7 +51,7 @@ export function ChallengeShare() {
         </>
       )}
       {!ch?.code ? (
-        <button type="button" className="btn primary ch-btn" disabled={asked && !ch} onClick={() => { setAsked(true); send({ t: 'challenge' }); }}>⚔️ {t('ch.challengeFriend')}</button>
+        <button type="button" className="btn primary ch-btn" disabled={asked && !ch} onClick={() => { if (!me) { askAccount('duel'); return; } setAsked(true); send({ t: 'challenge' }); }}>⚔️ {t('ch.challengeFriend')}{!me && ' 🔒'}</button>
       ) : (
         <div className="ch-links">
           <p className="muted">{t('ch.sendLink')}</p>

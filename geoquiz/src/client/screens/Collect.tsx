@@ -1,4 +1,5 @@
 // Album d'autocollants, autocollant gagné en fin de partie, avatar habillé.
+import { loadPending } from '../guest';
 import { useEffect, useState } from 'react';
 import { ALBUM, COLLECTORS, LOOK_BY_ID, LOOK_ITEMS, STICKERS, isUnlocked, type Collector, type Look, type LookSlot, type Unlock } from '../../shared/stickers';
 import { useApp } from '../state';
@@ -89,10 +90,10 @@ export function AvatarDresser() {
 /** Petite carte en bas de l'écran quand on gagne un autocollant. */
 export function StickerToast() {
   const { t, lang, go } = useApp();
-  const [st, setSt] = useState<{ id: string; isNew: boolean; k: number } | null>(null);
+  const [st, setSt] = useState<{ id: string; isNew: boolean; k: number; locked?: boolean; pending?: number } | null>(null);
   useEffect(() => {
     const on = (ev: Event) => {
-      const d = (ev as CustomEvent).detail as { id: string; isNew: boolean };
+      const d = (ev as CustomEvent).detail as { id: string; isNew: boolean; locked?: boolean; pending?: number };
       setSt({ ...d, k: Date.now() });
     };
     window.addEventListener('gq:sticker', on);
@@ -102,6 +103,18 @@ export function StickerToast() {
   if (!st) return null;
   const x = BY_ID[st.id];
   if (!x) return null;
+  if (st.locked) {
+    return (
+      <div className="sticker-toast locked" role="status" key={st.k}>
+        <span className="sticker mini" aria-hidden="true">{x.e}<span className="sticker-lock">🔒</span></span>
+        <span className="sticker-toast-text">
+          <strong>{t('album.lockedWon')}</strong>
+          <small>{t('album.lockedHint', { n: st.pending ?? 1 })}</small>
+        </span>
+        <button type="button" className="text-btn" onClick={() => { setSt(null); go('signin'); window.scrollTo(0, 0); }}>{t('album.lockedCta')} ›</button>
+      </div>
+    );
+  }
   return (
     <div className={`sticker-toast ${x.theme ? 'col' : ''}`} role="status" key={st.k}>
       <span className={`sticker mini ${x.rare ? 'rare' : ''} ${x.theme ? `collector ${x.theme}` : ''}`} aria-hidden="true">{x.e}</span>
@@ -137,7 +150,7 @@ export function BetterToast() {
 
 // ---------------------------------------------------------------- l'album
 export function AlbumScreen() {
-  const { t, lang, me } = useApp();
+  const { t, lang, me, go } = useApp();
   const album = useAlbum();
   const [page, setPage] = useState(ALBUM[0].id);
   const [gift, setGift] = useState<{ id: string; code?: string; busy?: boolean } | null>(null);
@@ -163,7 +176,12 @@ export function AlbumScreen() {
       <h1>{t('album.title')}</h1>
       <p className="muted">{t('album.hint')}</p>
       <p className="passport-total"><strong>{owned}</strong> / {STICKERS.length} {t('album.stickers')}</p>
-      {!me && <p className="hint">{t('album.guest')}</p>}
+      {!me && (
+        <div className="album-guest">
+          <p>🔒 {t('album.guestLocked', { n: loadPending().length })}</p>
+          <button type="button" className="btn primary" onClick={() => { go('signin'); window.scrollTo(0, 0); }}>{t('album.lockedCta')}</button>
+        </div>
+      )}
       <Collectors album={album} />
       <div className="seg album-tabs">
         {ALBUM.map((x) => {
