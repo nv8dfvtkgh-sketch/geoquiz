@@ -71,7 +71,7 @@ export class QuizError extends Error {}
 
 /** Logos de marques (jeu « Marques du monde ») : ajoutés par l'administrateur, avec l'accord des marques. */
 export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
-export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string; /** nom de la marque écrit dans le logo : sert seulement à « De quel pays vient la marque ? » */ named?: boolean; /** pays d'origine (ISO 2) */ country?: string }
+export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string; /** nom de la marque écrit dans le logo : sert seulement à « De quel pays vient la marque ? » */ named?: boolean; /** pays d'origine (ISO 2) */ country?: string; /** pack (groupe de logos, ex. un accord commun) */ pack?: string }
 const LOGO_TILES = new Set(['sportcult', 'brands']);
 
 export class QuizService {
@@ -206,8 +206,9 @@ export class QuizService {
     const cat = LOGO_CATS.includes(b?.cat) ? b.cat : old?.cat ?? 'other';
     const tile = b?.tile === null || b?.tile === '' ? undefined : LOGO_TILES.has(b?.tile) ? b.tile : old?.tile;
     const named = typeof b?.named === 'boolean' ? b.named : old?.named;
+    const pack = b?.pack === '' || b?.pack === null ? undefined : clean(b?.pack ?? old?.pack, 40) || undefined;
     const c = b?.country === '' || b?.country === null ? '' : String(b?.country ?? old?.country ?? '').toUpperCase();
-    return { name: { fr, en: clean(b?.name?.en, 60) || fr, es: clean(b?.name?.es, 60) || fr }, cat, note: clean(b?.note ?? old?.note, 200) || undefined, tile, named: named || undefined, country: /^[A-Z]{2}$/.test(c) ? c : undefined };
+    return { name: { fr, en: clean(b?.name?.en, 60) || fr, es: clean(b?.name?.es, 60) || fr }, cat, note: clean(b?.note ?? old?.note, 200) || undefined, tile, named: named || undefined, pack, country: /^[A-Z]{2}$/.test(c) ? c : undefined };
   }
   async logoAdd(b: any): Promise<LogoMeta> {
     const m = String(b?.data ?? '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
@@ -230,9 +231,32 @@ export class QuizService {
     const f = this.logoFields(b, list[i]);
     if (f.tile) list.forEach((x) => { if (x.tile === f.tile) delete x.tile; });
     list[i] = { ...list[i], ...f };
-    for (const k of ['tile', 'note', 'named', 'country'] as const) if (list[i][k] === undefined) delete list[i][k];
+    for (const k of ['tile', 'note', 'named', 'country', 'pack'] as const) if (list[i][k] === undefined) delete list[i][k];
     await this.kv.put('logos:index', list);
     return list[i];
+  }
+  /** Plusieurs logos d'un coup : accord, pack, catégorie, nom écrit ou suppression. */
+  async logoBulk(b: any) {
+    const ids = new Set<string>(Array.isArray(b?.ids) ? b.ids.filter((x: unknown) => typeof x === 'string').slice(0, 1000) : []);
+    if (!ids.size) throw new QuizError('logo.noneSelected');
+    let list = await this.logos();
+    if (b?.delete === true) {
+      for (const id of ids) if (list.some((x) => x.id === id)) await this.kv.delete(`logo:${id}`);
+      list = list.filter((x) => !ids.has(x.id));
+    } else {
+      const note = typeof b?.note === 'string' ? clean(b.note, 200) : undefined;
+      const pack = typeof b?.pack === 'string' ? clean(b.pack, 40) : undefined;
+      const cat = LOGO_CATS.includes(b?.cat) ? b.cat : undefined;
+      for (const x of list) {
+        if (!ids.has(x.id)) continue;
+        if (note !== undefined) { if (note) x.note = note; else delete x.note; }
+        if (pack !== undefined) { if (pack) x.pack = pack; else delete x.pack; }
+        if (cat) x.cat = cat;
+        if (typeof b?.named === 'boolean') { if (b.named) x.named = true; else delete x.named; }
+      }
+    }
+    await this.kv.put('logos:index', list);
+    return { ok: true, count: ids.size };
   }
   async logoDel(id: string) {
     await this.kv.put('logos:index', (await this.logos()).filter((x) => x.id !== id));
@@ -308,6 +332,7 @@ export async function quizRoute(
       if (adminOk === null) return { status: 503, json: { error: 'admin.notConfigured' } };
       if (!adminOk) return { status: 401, json: { error: 'admin.denied' } };
       if (path === '/api/admin/logos' && method === 'GET') return { status: 200, json: await svc.logos() };
+      if (path === '/api/admin/logos/bulk' && method === 'POST') return { status: 200, json: await svc.logoBulk(await body()) };
       if (path === '/api/admin/logos' && method === 'POST') return { status: 200, json: await svc.logoAdd(await body()) };
       m = path.match(/^\/api\/admin\/logos\/([A-Za-z0-9]{10})$/);
       if (m && method === 'PUT') return { status: 200, json: await svc.logoUpdate(m[1], await body()) };

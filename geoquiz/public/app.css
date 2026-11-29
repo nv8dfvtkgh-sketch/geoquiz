@@ -2575,3 +2575,12 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 @media (max-width: 380px) { .lb-slot { width: 28px; height: 34px; font-size: 1.05rem; } }
 .logo-admin-card input.missing { border-color: #e3a008; }
 .logo-named { font-size: .8rem; display: flex; gap: 6px; align-items: flex-start; }
+.logo-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: center; }
+.logo-filters input, .logo-filters select, .logo-bulk input { font: inherit; padding: 7px 9px; border: 1px solid var(--line, #ccd); border-radius: 8px; background: var(--paper-2); color: var(--ink); min-width: 0; }
+.logo-bulk { position: sticky; bottom: 8px; z-index: 5; background: var(--paper, #fff); border: 2px solid var(--brand, #1673e6); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.logo-bulk-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.logo-bulk-row input { flex: 1 1 200px; }
+.logo-admin-card.picked { outline: 3px solid var(--brand, #1673e6); }
+.logo-pick { font-size: .8rem; display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.logo-filters label.row { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: .9rem; }
+.logo-filters input[type=checkbox] { padding: 0; width: auto; flex: none; }

@@ -979,6 +979,11 @@ function LogosAdmin({ pwd }: { pwd: string }) {
   const [prog, setProg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // Sélection de plusieurs logos : accord commun, pack, suppression.
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [flt, setFlt] = useState({ q: '', cat: '', pack: '', noAgr: false });
+  const [bulk, setBulk] = useState({ note: '', pack: '' });
+  const [sure, setSure] = useState(false);
   const load = () => api('/api/admin/logos', { headers: auth } as never).then((r) => setList(r.ok ? r.data : []));
   useEffect(() => { load(); }, []);
   const pickFile = async (f?: File) => {
@@ -996,7 +1001,7 @@ function LogosAdmin({ pwd }: { pwd: string }) {
     loadBrandsFresh(); load();
   };
   const save = async (l: any) => {
-    const r = await api(`/api/admin/logos/${l.id}`, { method: 'PUT', headers: auth, body: JSON.stringify({ name: l.name, cat: l.cat, note: l.note ?? '', tile: l.tile || null, named: !!l.named, country: l.country ?? '' }) } as never);
+    const r = await api(`/api/admin/logos/${l.id}`, { method: 'PUT', headers: auth, body: JSON.stringify({ name: l.name, cat: l.cat, note: l.note ?? '', tile: l.tile || null, named: !!l.named, country: l.country ?? '', pack: l.pack ?? '' }) } as never);
     if (!r.ok) setErr(t('logo.err'));
     loadBrandsFresh(); load();
   };
@@ -1017,8 +1022,22 @@ function LogosAdmin({ pwd }: { pwd: string }) {
     setProg(t('logo.imported', { ok, skip, ko }));
     loadBrandsFresh(); load();
   };
+  const runBulk = async (patch: any) => {
+    setErr(''); setBusy(true);
+    const r = await api('/api/admin/logos/bulk', { method: 'POST', headers: auth, body: JSON.stringify({ ids: [...sel], ...patch }) } as never);
+    setBusy(false); setSure(false);
+    if (!r.ok) return setErr(t('logo.err'));
+    setProg(t('logo.bulkDone', { n: sel.size }));
+    if (patch.delete) setSel(new Set());
+    loadBrandsFresh(); load();
+  };
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const edit = (id: string, patch: any) => setList((xs) => xs!.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   if (!list) return <div className="loading" />;
+  const packs = [...new Set(list.map((l) => l.pack).filter(Boolean))].sort() as string[];
+  const q = flt.q.trim().toLowerCase();
+  const shown = list.filter((l) => (!q || [l.name.fr, l.name.en, l.name.es, l.note ?? ''].some((x) => x.toLowerCase().includes(q)))
+    && (!flt.cat || l.cat === flt.cat) && (!flt.pack || (flt.pack === '-' ? !l.pack : l.pack === flt.pack)) && (!flt.noAgr || !l.note));
   return (
     <div className="stack">
       <p className="muted">{t('logo.hint')}</p>
@@ -1040,9 +1059,39 @@ function LogosAdmin({ pwd }: { pwd: string }) {
       </div>
       {err && <p className="error">{err}</p>}
       <h3>{t('logo.count', { n: list.length })}</h3>
+      <div className="logo-filters">
+        <input type="search" value={flt.q} placeholder={t('logo.search')} onChange={(e) => setFlt({ ...flt, q: e.target.value })} />
+        <select value={flt.cat} onChange={(e) => setFlt({ ...flt, cat: e.target.value })} aria-label={t('logo.cat')}><option value="">{t('logo.allCats')}</option>{LOGO_CATS.map((c) => <option key={c} value={c}>{t(`logo.c.${c}`)}</option>)}</select>
+        <select value={flt.pack} onChange={(e) => setFlt({ ...flt, pack: e.target.value })} aria-label={t('logo.pack')}><option value="">{t('logo.allPacks')}</option><option value="-">{t('logo.noPack')}</option>{packs.map((p) => <option key={p} value={p}>📦 {p} ({list.filter((l) => l.pack === p).length})</option>)}</select>
+        <label className="row"><input type="checkbox" checked={flt.noAgr} onChange={(e) => setFlt({ ...flt, noAgr: e.target.checked })} /> {t('logo.onlyNoAgr', { n: list.filter((l) => !l.note).length })}</label>
+      </div>
+      <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" className="text-btn" onClick={() => setSel(new Set([...sel, ...shown.map((l) => l.id)]))}>{t('logo.selectShown', { n: shown.length })}</button>
+        {sel.size > 0 && <button type="button" className="text-btn" onClick={() => setSel(new Set())}>{t('logo.selectNone')}</button>}
+      </div>
+      {sel.size > 0 && (
+        <div className="logo-bulk" role="region" aria-label={t('logo.selected', { n: sel.size })}>
+          <strong>{t('logo.selected', { n: sel.size })}</strong>
+          <div className="logo-bulk-row">
+            <input value={bulk.note} maxLength={200} placeholder={t('logo.note')} onChange={(e) => setBulk({ ...bulk, note: e.target.value })} />
+            <button type="button" className="btn primary" disabled={busy || !bulk.note.trim()} onClick={() => runBulk({ note: bulk.note })}>{t('logo.applyNote')}</button>
+          </div>
+          <div className="logo-bulk-row">
+            <input value={bulk.pack} maxLength={40} list="logo-packs" placeholder={t('logo.packName')} onChange={(e) => setBulk({ ...bulk, pack: e.target.value })} />
+            <datalist id="logo-packs">{packs.map((p) => <option key={p} value={p} />)}</datalist>
+            <button type="button" className="btn primary" disabled={busy || !bulk.pack.trim()} onClick={() => runBulk({ pack: bulk.pack })}>{t('logo.savePack')}</button>
+          </div>
+          <div className="logo-bulk-row">
+            <button type="button" className="text-btn" disabled={busy} onClick={() => runBulk({ pack: '' })}>{t('logo.removePack')}</button>
+            {!sure ? <button type="button" className="text-btn danger" onClick={() => setSure(true)}>{t('logo.deleteSel', { n: sel.size })}</button>
+              : <><span>{t('logo.sure', { n: sel.size })}</span><button type="button" className="btn primary danger" disabled={busy} onClick={() => runBulk({ delete: true })}>{t('logo.delete')}</button><button type="button" className="text-btn" onClick={() => setSure(false)}>{t('logo.cancel')}</button></>}
+          </div>
+        </div>
+      )}
       <div className="logo-admin-grid">
-        {list.map((l) => (
-          <div key={l.id} className="logo-admin-card">
+        {shown.map((l) => (
+          <div key={l.id} className={`logo-admin-card ${sel.has(l.id) ? 'picked' : ''}`}>
+            <label className="logo-pick"><input type="checkbox" checked={sel.has(l.id)} onChange={() => toggle(l.id)} /> {l.pack ? `📦 ${l.pack}` : t('logo.select')}</label>
             <AdminImg src={`/api/admin/logos/${l.id}/img`} pwd={pwd} />
             <input value={l.name.fr} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, fr: e.target.value } })} aria-label={`${t('logo.name')} FR`} />
             <input value={l.name.en} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, en: e.target.value } })} aria-label={`${t('logo.name')} EN`} />

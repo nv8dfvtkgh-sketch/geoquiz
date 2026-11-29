@@ -1811,7 +1811,17 @@ test('Marques du monde : logos de l’admin, pièges de la même catégorie, ic�
   const cq = brandQuestions(await svc.logos(), { count: 6, difficulty: 'medium' }, Math.random).find((q) => q.target === list[4].id)!;
   assert.equal(cq.promptKey, 'q.brandCountry');
   assert.equal(cq.options!.find((o) => o.id === cq.revealOption)!.target, 'FR');
+  // Plusieurs logos d'un coup : accord commun et pack.
+  await svc.logoBulk({ ids: [list[1].id, list[2].id], note: 'Accord 2026-11', pack: 'Groupe A' });
+  const after = await svc.logos();
+  assert.deepEqual(after.filter((l) => l.pack === 'Groupe A').map((l) => l.note), ['Accord 2026-11', 'Accord 2026-11']);
+  await svc.logoBulk({ ids: [list[2].id], pack: '' });
+  assert.equal((await svc.logos()).find((l) => l.id === list[2].id)!.pack, undefined);
+  await assert.rejects(svc.logoBulk({ ids: [] }), /logo.noneSelected/);
+  await svc.logoBulk({ ids: [list[3].id], delete: true });
+  assert.equal((await svc.logos()).length, 5);
+  assert.ok(!(await svc.logoImage(list[3].id)));
   await svc.logoDel(list[0].id);
   assert.ok(!(await svc.logoImage(list[0].id)));
-  assert.equal((await svc.logos()).length, 5);
+  assert.equal((await svc.logos()).length, 4);
 });
