@@ -213,7 +213,8 @@ function Play({ q }: { q: QuestionMsg }) {
 
       {q.kind === 'mcq' && <Options q={q} chosen={fb?.value} correctId={reveal?.optionId ?? (fb?.correct ? fb.value : undefined)} wrongId={fb && !fb.correct ? fb.value : undefined} onPick={locked ? undefined : answer} hidden={s.jokers?.q === q.index ? s.jokers.removed : undefined} gain={fb?.correct && fb.points > 0 ? t('play.points', { n: fb.points }) : undefined} />}
 
-      {q.kind === 'type' && <TypeBox key={q.index} disabled={locked} onSubmit={answer} numeric={q.category === 'calc'} />}
+      {q.kind === 'type' && q.letters && <LetterBox key={q.index} letters={q.letters} disabled={locked} wrong={!!fb && !fb.correct} solved={reveal?.label} onSubmit={answer} />}
+      {q.kind === 'type' && !q.letters && <TypeBox key={q.index} disabled={locked} onSubmit={answer} numeric={q.category === 'calc'} />}
 
       {crown && <p className="trivia-crown-won" role="status">👑 {t('trivia.newCrown', { theme: t(`trivia.theme.${crown}`) })}</p>}
       <Status q={q} />
@@ -304,6 +305,77 @@ function TypeBox({ disabled, onSubmit, numeric }: { disabled: boolean; onSubmit:
       <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} disabled={disabled} placeholder={t('play.typeHere')} dir="auto" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" inputMode={numeric ? 'numeric' : 'text'} />
       <button className="btn primary" disabled={disabled || !v.trim()}>{t('play.validate')}</button>
     </form>
+  );
+}
+
+/** Marques : cases à remplir avec les lettres proposées, comme dans les jeux de logos. Envoi automatique quand tout est rempli. */
+function LetterBox({ letters, disabled, wrong, solved, onSubmit }: { letters: NonNullable<QuestionMsg['letters']>; disabled: boolean; wrong: boolean; solved?: string; onSubmit: (v: string) => void }) {
+  const { t } = useApp();
+  const size = letters.slots.reduce((a, b) => a + b, 0);
+  const given = letters.given ?? [];
+  // fill[i] : index de la lettre posée dans la case i (null = vide) ; les cases « données » sont fixes.
+  const [fill, setFill] = useState<(number | null)[]>(() => Array(size).fill(null));
+  const [shake, setShake] = useState(0);
+  const sent = useRef('');
+  const used = new Set(fill.filter((x): x is number => x !== null));
+  const charAt = (i: number) => given[i] ?? (fill[i] !== null ? letters.tiles[fill[i]!] : '');
+  const word = () => {
+    let k = 0;
+    return letters.slots.map((n) => Array.from({ length: n }, () => charAt(k++)).join('')).join(' ');
+  };
+  const full = Array.from({ length: size }, (_, i) => !!given[i] || fill[i] !== null).every(Boolean);
+  useEffect(() => {
+    if (!full || disabled) return;
+    const w = word();
+    if (w === sent.current) return;
+    sent.current = w;
+    onSubmit(w);
+  }, [full, fill]);
+  useEffect(() => { if (wrong) setShake((n) => n + 1); }, [wrong]);
+  const put = (tile: number) => {
+    if (disabled || used.has(tile)) return;
+    const i = fill.findIndex((x, j) => x === null && !given[j]);
+    if (i < 0) return;
+    sfx.tick();
+    setFill((f) => f.map((x, j) => (j === i ? tile : x)));
+  };
+  const take = (i: number) => { if (!disabled && !given[i] && fill[i] !== null) { sent.current = ''; setFill((f) => f.map((x, j) => (j === i ? null : x))); } };
+  const clear = () => { if (!disabled) { sent.current = ''; setFill(Array(size).fill(null)); } };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Backspace') {
+        const i = [...fill.keys()].reverse().find((j) => fill[j] !== null && !given[j]);
+        if (i !== undefined) take(i);
+        return;
+      }
+      const ch = e.key.length === 1 ? e.key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase() : '';
+      const tile = letters.tiles.findIndex((x, j) => x === ch && !used.has(j));
+      if (tile >= 0) put(tile);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  let k = 0;
+  return (
+    <div className={`letterbox ${shake ? 'shake' : ''}`} key={shake}>
+      <div className="lb-slots" aria-label={solved ?? t('play.typeHere')}>
+        {letters.slots.map((n, w) => (
+          <div className="lb-word" key={w}>
+            {Array.from({ length: n }, () => {
+              const i = k++;
+              return <button type="button" key={i} className={`lb-slot ${given[i] ? 'given' : ''} ${charAt(i) ? 'on' : ''}`} onClick={() => take(i)} disabled={disabled || !!given[i]}>{charAt(i)}</button>;
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="lb-tiles">
+        {letters.tiles.map((ch, j) => (
+          <button type="button" key={j} className={`lb-tile ${used.has(j) ? 'used' : ''}`} onClick={() => put(j)} disabled={disabled || used.has(j)} aria-label={ch}>{ch}</button>
+        ))}
+      </div>
+      <button type="button" className="text-btn lb-clear" onClick={clear} disabled={disabled || !used.size}>{t('logo.clear')}</button>
+    </div>
   );
 }
 

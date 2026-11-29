@@ -975,7 +975,8 @@ function LogosAdmin({ pwd }: { pwd: string }) {
   const auth = { Authorization: `Bearer ${pwd}` };
   const [list, setList] = useState<any[] | null>(null);
   const [data, setData] = useState('');
-  const [form, setForm] = useState({ fr: '', en: '', es: '', cat: 'other', note: '', tile: '' });
+  const [form, setForm] = useState({ fr: '', en: '', es: '', cat: 'other', note: '', tile: '', named: false, country: '' });
+  const [prog, setProg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const load = () => api('/api/admin/logos', { headers: auth } as never).then((r) => setList(r.ok ? r.data : []));
@@ -988,23 +989,41 @@ function LogosAdmin({ pwd }: { pwd: string }) {
   };
   const add = async () => {
     setBusy(true); setErr('');
-    const r = await api('/api/admin/logos', { method: 'POST', headers: auth, body: JSON.stringify({ data, name: { fr: form.fr, en: form.en, es: form.es }, cat: form.cat, note: form.note, tile: form.tile || null }) } as never);
+    const r = await api('/api/admin/logos', { method: 'POST', headers: auth, body: JSON.stringify({ data, name: { fr: form.fr, en: form.en, es: form.es }, cat: form.cat, note: form.note, tile: form.tile || null, named: form.named, country: form.country }) } as never);
     setBusy(false);
     if (!r.ok) return setErr(t('logo.err'));
-    setData(''); setForm({ fr: '', en: '', es: '', cat: form.cat, note: '', tile: '' });
+    setData(''); setForm({ fr: '', en: '', es: '', cat: form.cat, note: '', tile: '', named: false, country: '' });
     loadBrandsFresh(); load();
   };
   const save = async (l: any) => {
-    const r = await api(`/api/admin/logos/${l.id}`, { method: 'PUT', headers: auth, body: JSON.stringify({ name: l.name, cat: l.cat, note: l.note ?? '', tile: l.tile || null }) } as never);
+    const r = await api(`/api/admin/logos/${l.id}`, { method: 'PUT', headers: auth, body: JSON.stringify({ name: l.name, cat: l.cat, note: l.note ?? '', tile: l.tile || null, named: !!l.named, country: l.country ?? '' }) } as never);
     if (!r.ok) setErr(t('logo.err'));
     loadBrandsFresh(); load();
   };
   const del = async (id: string) => { await api(`/api/admin/logos/${id}`, { method: 'DELETE', headers: auth } as never); loadBrandsFresh(); load(); };
+  // Lot préparé à partir d'un dossier de logos : { format: 'quizellige-logos', logos: [{ data, name, cat, named, country, note }] }.
+  const importBatch = async (f?: File) => {
+    if (!f) return;
+    setErr(''); setProg('');
+    let batch: any;
+    try { batch = JSON.parse(await f.text()); } catch { batch = null; }
+    if (batch?.format !== 'quizellige-logos' || !Array.isArray(batch.logos)) return setErr(t('logo.badFile'));
+    let ok = 0, skip = 0, ko = 0;
+    for (const [i, l] of batch.logos.entries()) {
+      setProg(t('logo.importing', { n: i + 1, total: batch.logos.length }));
+      const r = await api('/api/admin/logos', { method: 'POST', headers: auth, body: JSON.stringify(l) } as never);
+      if (r.ok) ok++; else if ((r.data as any)?.error === 'logo.duplicate') skip++; else ko++;
+    }
+    setProg(t('logo.imported', { ok, skip, ko }));
+    loadBrandsFresh(); load();
+  };
   const edit = (id: string, patch: any) => setList((xs) => xs!.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   if (!list) return <div className="loading" />;
   return (
     <div className="stack">
       <p className="muted">{t('logo.hint')}</p>
+      <label className="btn ghost" style={{ alignSelf: 'flex-start' }}>📦 {t('logo.import')}<input type="file" accept="application/json,.json" hidden onChange={(e) => { importBatch(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      {prog && <p role="status">{prog}</p>}
       <h3>{t('logo.add')}</h3>
       <div className="logo-admin-form">
         <label>{t('logo.file')}<input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => pickFile(e.target.files?.[0])} /></label>
@@ -1014,6 +1033,8 @@ function LogosAdmin({ pwd }: { pwd: string }) {
         <label>{t('logo.name')} (ES)<input value={form.es} maxLength={60} placeholder={form.fr} onChange={(e) => setForm({ ...form, es: e.target.value })} /></label>
         <label>{t('logo.cat')}<select value={form.cat} onChange={(e) => setForm({ ...form, cat: e.target.value })}>{LOGO_CATS.map((c) => <option key={c} value={c}>{t(`logo.c.${c}`)}</option>)}</select></label>
         <label>{t('logo.note')}<input value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+        <label>{t('logo.country')}<input value={form.country} maxLength={2} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} /></label>
+        <label className="row"><input type="checkbox" checked={form.named} onChange={(e) => setForm({ ...form, named: e.target.checked })} /> {t('logo.named')}</label>
         <label>{t('logo.tile')}<select value={form.tile} onChange={(e) => setForm({ ...form, tile: e.target.value })}>{LOGO_TILES.map((g) => <option key={g} value={g}>{g ? t(`cat.${g}`) : t('logo.tileNone')}</option>)}</select></label>
         <button type="button" className="btn primary" disabled={!data || !form.fr.trim() || busy} onClick={add}>{t('logo.add')}</button>
       </div>
@@ -1027,7 +1048,9 @@ function LogosAdmin({ pwd }: { pwd: string }) {
             <input value={l.name.en} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, en: e.target.value } })} aria-label={`${t('logo.name')} EN`} />
             <input value={l.name.es} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, es: e.target.value } })} aria-label={`${t('logo.name')} ES`} />
             <select value={l.cat} onChange={(e) => edit(l.id, { cat: e.target.value })} aria-label={t('logo.cat')}>{LOGO_CATS.map((c) => <option key={c} value={c}>{t(`logo.c.${c}`)}</option>)}</select>
-            <input value={l.note ?? ''} maxLength={200} placeholder={t('logo.note')} onChange={(e) => edit(l.id, { note: e.target.value })} />
+            <input value={l.note ?? ''} maxLength={200} placeholder={t('logo.noAgreement')} className={l.note ? '' : 'missing'} onChange={(e) => edit(l.id, { note: e.target.value })} />
+            <input value={l.country ?? ''} maxLength={2} placeholder={t('logo.country')} onChange={(e) => edit(l.id, { country: e.target.value.toUpperCase() })} />
+            <label className="logo-named"><input type="checkbox" checked={!!l.named} onChange={(e) => edit(l.id, { named: e.target.checked })} /> {t('logo.named')}</label>
             <select value={l.tile ?? ''} onChange={(e) => edit(l.id, { tile: e.target.value })} aria-label={t('logo.tile')}>{LOGO_TILES.map((g) => <option key={g} value={g}>{g ? `🖼️ ${t(`cat.${g}`)}` : `🖼️ ${t('logo.tileNone')}`}</option>)}</select>
             <div className="row"><button type="button" className="btn primary" onClick={() => save(l)}>{t('logo.save')}</button><button type="button" className="text-btn danger" onClick={() => del(l.id)}>{t('logo.delete')}</button></div>
           </div>

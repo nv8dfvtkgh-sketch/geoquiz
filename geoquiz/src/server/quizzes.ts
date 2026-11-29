@@ -71,7 +71,7 @@ export class QuizError extends Error {}
 
 /** Logos de marques (jeu « Marques du monde ») : ajoutés par l'administrateur, avec l'accord des marques. */
 export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
-export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string }
+export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string; /** nom de la marque écrit dans le logo : sert seulement à « De quel pays vient la marque ? » */ named?: boolean; /** pays d'origine (ISO 2) */ country?: string }
 const LOGO_TILES = new Set(['sportcult', 'brands']);
 
 export class QuizService {
@@ -205,7 +205,9 @@ export class QuizService {
     if (!fr) throw new QuizError('logo.noName');
     const cat = LOGO_CATS.includes(b?.cat) ? b.cat : old?.cat ?? 'other';
     const tile = b?.tile === null || b?.tile === '' ? undefined : LOGO_TILES.has(b?.tile) ? b.tile : old?.tile;
-    return { name: { fr, en: clean(b?.name?.en, 60) || fr, es: clean(b?.name?.es, 60) || fr }, cat, note: clean(b?.note ?? old?.note, 200) || undefined, tile };
+    const named = typeof b?.named === 'boolean' ? b.named : old?.named;
+    const c = b?.country === '' || b?.country === null ? '' : String(b?.country ?? old?.country ?? '').toUpperCase();
+    return { name: { fr, en: clean(b?.name?.en, 60) || fr, es: clean(b?.name?.es, 60) || fr }, cat, note: clean(b?.note ?? old?.note, 200) || undefined, tile, named: named || undefined, country: /^[A-Z]{2}$/.test(c) ? c : undefined };
   }
   async logoAdd(b: any): Promise<LogoMeta> {
     const m = String(b?.data ?? '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
@@ -228,7 +230,7 @@ export class QuizService {
     const f = this.logoFields(b, list[i]);
     if (f.tile) list.forEach((x) => { if (x.tile === f.tile) delete x.tile; });
     list[i] = { ...list[i], ...f };
-    if (!f.tile) delete list[i].tile;
+    for (const k of ['tile', 'note', 'named', 'country'] as const) if (list[i][k] === undefined) delete list[i][k];
     await this.kv.put('logos:index', list);
     return list[i];
   }

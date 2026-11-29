@@ -1781,7 +1781,7 @@ test('Marques du monde : logos de l’admin, pièges de la même catégorie, ic�
   assert.equal(info.tiles.sportcult.name.fr, 'Bravo');
   assert.equal((await svc.logos()).filter((l) => l.tile === 'sportcult').length, 1);
   assert.ok(await svc.logoImage(list[0].id));
-  const qs = brandQuestions(await svc.logos(), { count: 6, difficulty: 'medium' }, Math.random);
+  const qs = brandQuestions(await svc.logos(), { count: 6, difficulty: 'medium', qtype: 'mcq' }, Math.random);
   assert.equal(qs.length, 6);
   for (const q of qs) {
     assert.equal(q.options!.length, 4);
@@ -1792,6 +1792,25 @@ test('Marques du monde : logos de l’admin, pièges de la même catégorie, ic�
     if (cat === 'sport') assert.ok(q.options!.every((o) => list.find((l) => l.id === o.target)!.cat === 'sport'), 'pièges de la même catégorie');
   }
   assert.equal(brandQuestions(list, { count: 3, difficulty: 'hard' }, Math.random)[0].imageFx, 'zoom');
+  // Lettres façon « Logo Quiz » : cases par mot, toutes les lettres du nom sont proposées.
+  const { brandLetters, brandWords } = await import('../src/server/categories');
+  assert.deepEqual(brandWords("Crédit Agricole"), ['CREDIT', 'AGRICOLE']);
+  assert.deepEqual(brandWords("McDonald's"), ['MCDONALDS']);
+  const L = brandLetters('Air France', 'medium', Math.random);
+  assert.deepEqual(L.slots, [3, 6]);
+  const pool = [...L.tiles];
+  for (const ch of 'AIRFRANCE') { const i = pool.indexOf(ch); assert.ok(i >= 0, ch); pool.splice(i, 1); }
+  const E = brandLetters('Air France', 'easy', Math.random);
+  assert.equal(E.given![0], 'A'); assert.equal(E.given![3], 'F');
+  const tq = brandQuestions(list, { count: 3, difficulty: 'medium', qtype: 'type' }, Math.random)[0];
+  assert.equal(tq.kind, 'type');
+  const nm = list.find((l) => l.id === tq.target)!.name.fr;
+  assert.ok(tq.check(nm.toLowerCase()) && tq.check(brandWords(nm).join(' ')) && !tq.check('zzz'));
+  // Nom écrit dans le logo : la question porte sur le pays d'origine.
+  await svc.logoUpdate(list[4].id, { named: true, country: 'fr' });
+  const cq = brandQuestions(await svc.logos(), { count: 6, difficulty: 'medium' }, Math.random).find((q) => q.target === list[4].id)!;
+  assert.equal(cq.promptKey, 'q.brandCountry');
+  assert.equal(cq.options!.find((o) => o.id === cq.revealOption)!.target, 'FR');
   await svc.logoDel(list[0].id);
   assert.ok(!(await svc.logoImage(list[0].id)));
   assert.equal((await svc.logos()).length, 5);

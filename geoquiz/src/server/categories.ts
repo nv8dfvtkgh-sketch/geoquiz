@@ -34,6 +34,7 @@ export interface InternalQuestion {
   sign?: string; // panneau du code de la route dessiné par le navigateur
   imageRef?: string; // photo d'un quiz créé : « quiz:<code>:<image> »
   imageFx?: 'logo' | 'zoom'; // logo de marque ; « zoom » : d'abord en gros plan (niveau difficile)
+  letters?: { slots: number[]; tiles: string[]; given?: (string | null)[] }; // Marques : lettres à placer
   extraParams?: Record<string, string>; // paramètres identiques dans toutes les langues
   map?: MapSpec;
   highlight?: string;
@@ -1432,21 +1433,61 @@ export function customQuestions(id: string, quiz: { title: string; questions: { 
 
 
 // ------------------------------------------------------------------ marques du monde (logos ajoutés par l'administration)
-const brandsCat: Category = { id: 'brands', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool() { return []; }, make() { throw new Error('brands'); } };
-export function brandQuestions(list: { id: string; name: { fr: string; en: string; es: string }; cat: string }[], s: { count: number; difficulty: Difficulty }, rnd: () => number): InternalQuestion[] {
+const brandsCat: Category = { id: 'brands', noZone: true, qtypes: ['type', 'mcq'], zoneKinds: ['world'], pool() { return []; }, make() { throw new Error('brands'); } };
+type BrandLogo = { id: string; name: { fr: string; en: string; es: string }; cat: string; named?: boolean; country?: string };
+/** Lettres du nom d'une marque, mot par mot (« Crédit Agricole » → CREDIT, AGRICOLE). */
+export function brandWords(name: string): string[] {
+  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/['’]/g, '').split(/[^A-Z0-9]+/).filter(Boolean);
+}
+const FILLER = 'EEEAAAIIOONNRRSSTTLLUDCMPBGHFVKWYZJXQ';
+/** Jeu de lettres façon « Logo Quiz » : cases par mot, lettres du nom mélangées à des lettres en trop. */
+export function brandLetters(name: string, difficulty: Difficulty, rnd: () => number) {
+  const words = brandWords(name);
+  const letters = words.join('').split('');
+  const total = Math.max(12, Math.ceil((letters.length + (difficulty === 'hard' ? 8 : 5)) / 2) * 2);
+  const tiles = [...letters];
+  while (tiles.length < total) tiles.push(FILLER[Math.floor(rnd() * FILLER.length)]);
+  // Facile : la première lettre de chaque mot est déjà posée.
+  const given = difficulty === 'easy' ? words.flatMap((w) => w.split('').map((ch, k) => (k === 0 ? ch : null))) : undefined;
+  if (given) for (const ch of given) if (ch) tiles.splice(tiles.indexOf(ch), 1);
+  return { slots: words.map((w) => w.length), tiles: shuffle(tiles, rnd), given };
+}
+export function brandQuestions(list: BrandLogo[], s: { count: number; difficulty: Difficulty; qtype?: string }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
   const nm = (n: { fr: string; en: string; es: string }): Names => ({ fr: n.fr, en: n.en || n.fr, es: n.es || n.fr, ar: n.en || n.fr });
-  return shuffle(list, rnd).slice(0, s.count).map((l) => {
-    // Facile : pièges pris partout ; moyen et difficile : de préférence dans la même catégorie.
-    const same = list.filter((x) => x.id !== l.id && x.cat === l.cat);
+  const fresh = <T extends BrandLogo>(xs: T[]) => [...shuffle(xs.filter((x) => !avoid.includes(x.id)), rnd), ...shuffle(xs.filter((x) => avoid.includes(x.id)), rnd)];
+  // Logo sans le nom écrit : « Quelle est cette marque ? ». Nom écrit dedans : « De quel pays vient cette marque ? ».
+  const symbols = list.filter((l) => !l.named);
+  const named = list.filter((l) => l.named && l.country && countries[l.country] && !countries[l.country].noQuiz);
+  const nSym = Math.min(symbols.length, named.length ? Math.max(s.count - named.length, Math.round(s.count * 0.7)) : s.count);
+  const picks = [...fresh(symbols).slice(0, nSym).map((l) => ({ l, q: 'name' as const })), ...fresh(named).slice(0, s.count - nSym).map((l) => ({ l, q: 'country' as const }))];
+  const fx = s.difficulty === 'hard' ? 'zoom' as const : 'logo' as const;
+  let k = 0;
+  return shuffle(picks, rnd).map(({ l, q }) => {
+    const base = { category: 'brands', target: l.id, imageRef: `logo:${l.id}`, imageFx: fx };
+    if (q === 'country') {
+      const want = l.country!;
+      const others = shuffle([...new Set(list.map((x) => x.country).filter((c): c is string => !!c && c !== want && !!countries[c] && !countries[c].noQuiz))], rnd);
+      const near = Object.keys(countries).filter((c) => c !== want && !countries[c].noQuiz && !countries[c].dependency && countries[c].continent === countries[want].continent && (countries[c].fame ?? 0) > 0);
+      const pool = [...others, ...shuffle(near, rnd)].filter((c, i, a) => a.indexOf(c) === i);
+      const opts = shuffle([want, ...pool.slice(0, 3)], rnd).map((c, i) => ({ id: `o${i}`, target: c, label: countries[c].names }));
+      const correct = opts.find((o) => o.target === want)!.id;
+      return { ...base, kind: 'mcq', promptKey: 'q.brandCountry', answer: countries[want].names, revealFlagIso: want, options: opts, revealOption: correct, attempts: 1, check: (v: string) => v === correct } as InternalQuestion;
+    }
+    const asType = s.qtype === 'type' || (s.qtype === 'mix' ? k++ % 2 === 0 : s.qtype !== 'mcq' && s.difficulty !== 'easy');
+    if (asType) {
+      const want = brandWords(l.name.fr).join('');
+      return {
+        ...base, kind: 'type', promptKey: 'q.brands', answer: nm(l.name), letters: brandLetters(l.name.fr, s.difficulty, rnd), attempts: 2,
+        check: (v: string) => brandWords(v).join('') === want || [l.name.en, l.name.es].some((n) => n && brandWords(n).join('') === brandWords(v).join('')),
+      } as InternalQuestion;
+    }
+    // Choix multiples. Facile : pièges pris partout ; sinon de préférence dans la même catégorie.
+    const same = symbols.filter((x) => x.id !== l.id && x.cat === l.cat);
     const other = list.filter((x) => x.id !== l.id && x.cat !== l.cat);
     const pool = s.difficulty === 'easy' ? shuffle([...other, ...same], rnd) : [...shuffle(same, rnd), ...shuffle(other, rnd)];
-    const opts = shuffle([l, ...pool.slice(0, 3)], rnd).map((x, k) => ({ id: `o${k}`, target: x.id, label: nm(x.name) }));
+    const opts = shuffle([l, ...pool.slice(0, 3)], rnd).map((x, i) => ({ id: `o${i}`, target: x.id, label: nm(x.name) }));
     const correct = opts.find((o) => o.target === l.id)!.id;
-    return {
-      category: 'brands', kind: 'mcq', promptKey: 'q.brands', target: l.id, answer: nm(l.name), imageRef: `logo:${l.id}`,
-      imageFx: s.difficulty === 'hard' ? 'zoom' : 'logo',
-      options: opts, revealOption: correct, attempts: 1, check: (v: string) => v === correct,
-    } as InternalQuestion;
+    return { ...base, kind: 'mcq', promptKey: 'q.brands', answer: nm(l.name), options: opts, revealOption: correct, attempts: 1, check: (v: string) => v === correct } as InternalQuestion;
   });
 }
 

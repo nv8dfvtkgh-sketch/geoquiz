@@ -1728,7 +1728,7 @@
   "game.sportcult": "General sports knowledge: rules, legends, records, competitions",
   "game.sportcult.long": "Like the front page of a sports paper: 79 questions on every sport, from basketball to cricket, from Usain Bolt to Nawal El Moutawakel, from the Tour de France to the Vendée Globe.",
   "q.brands": "Which brand does this logo belong to?",
-  "game.brands.long": "One logo, four names: find the right brand. On hard, the logo first appears in extreme close-up.",
+  "game.brands.long": "Spell the brand name with the letters given, or pick it from four names. When the name is written in the logo, guess its country instead. On hard, the logo first appears in extreme close-up.",
   "err.brands.empty": "Logos are coming soon: come back in a few days!",
   "admin.tabLogos": "Logos",
   "logo.add": "Add a logo",
@@ -1750,5 +1750,14 @@
   "logo.c.fashion": "Fashion and beauty",
   "logo.c.media": "Media",
   "logo.c.travel": "Travel and transport",
-  "logo.c.other": "Other"
+  "logo.c.other": "Other",
+  "q.brandCountry": "Which country is this brand from?",
+  "logo.clear": "Clear all",
+  "logo.named": "Name written in the logo (country question)",
+  "logo.country": "Country of origin (code, e.g. FR)",
+  "logo.import": "Import a batch of logos (.json)",
+  "logo.importing": "Importing: {n} / {total}",
+  "logo.imported": "{ok} logo(s) added, {skip} already there, {ko} failed.",
+  "logo.badFile": "This file is not a Quizellige logo batch.",
+  "logo.noAgreement": "Agreement to fill in"
 }

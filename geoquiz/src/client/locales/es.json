@@ -1728,7 +1728,7 @@
   "game.sportcult": "Cultura general del deporte: reglas, leyendas, récords, competiciones",
   "game.sportcult.long": "Como la portada de un diario deportivo: 79 preguntas sobre todos los deportes, del baloncesto al críquet, de Usain Bolt a Nawal El Moutawakel, del Tour de Francia a la Vendée Globe.",
   "q.brands": "¿A qué marca pertenece este logo?",
-  "game.brands.long": "Un logo, cuatro nombres: encuentra la marca correcta. En difícil, el logo aparece primero muy de cerca.",
+  "game.brands.long": "Escribe el nombre de la marca con las letras dadas, o elígelo entre cuatro. Si el nombre está escrito en el logo, adivina su país. En difícil, el logo aparece primero muy de cerca.",
   "err.brands.empty": "Los logos llegan pronto: ¡vuelve en unos días!",
   "admin.tabLogos": "Logos",
   "logo.add": "Añadir un logo",
@@ -1750,5 +1750,14 @@
   "logo.c.fashion": "Moda y belleza",
   "logo.c.media": "Medios",
   "logo.c.travel": "Viajes y transporte",
-  "logo.c.other": "Otros"
+  "logo.c.other": "Otros",
+  "q.brandCountry": "¿De qué país es esta marca?",
+  "logo.clear": "Borrar todo",
+  "logo.named": "Nombre escrito en el logo (pregunta sobre el país)",
+  "logo.country": "País de origen (código, p. ej. FR)",
+  "logo.import": "Importar un lote de logos (.json)",
+  "logo.importing": "Importando: {n} / {total}",
+  "logo.imported": "{ok} logo(s) añadido(s), {skip} ya presente(s), {ko} con error.",
+  "logo.badFile": "Este archivo no es un lote de logos de Quizellige.",
+  "logo.noAgreement": "Acuerdo por completar"
 }

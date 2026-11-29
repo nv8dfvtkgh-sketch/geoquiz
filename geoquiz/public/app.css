@@ -2560,3 +2560,18 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .logo-admin-form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
 .logo-admin-form input, .logo-admin-form select, .logo-admin-card input, .logo-admin-card select { font: inherit; padding: 6px 8px; border: 1px solid var(--line, #ccd); border-radius: 8px; background: var(--paper-2); color: var(--ink); min-width: 0; }
 .logo-admin-card .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.letterbox { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 6px; }
+.letterbox.shake .lb-slots { animation: lb-shake .4s; }
+@keyframes lb-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.lb-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+.lb-word { display: flex; gap: 4px; }
+.lb-slot { width: 34px; height: 40px; border-radius: 8px; border: 2px solid var(--line, #c9cbd6); background: var(--paper-2, #fff); color: var(--ink); font: 700 1.25rem/1 inherit; display: grid; place-items: center; padding: 0; }
+.lb-slot.on { border-color: var(--brand, #1673e6); }
+.lb-slot.given { background: var(--brand, #1673e6); border-color: var(--brand, #1673e6); color: #fff; }
+.lb-tiles { display: grid; grid-template-columns: repeat(auto-fill, 40px); justify-content: center; gap: 6px; width: min(100%, 360px); }
+.lb-tile { width: 40px; height: 44px; border-radius: 9px; border: 0; background: var(--paper-2, #fff); color: var(--ink); font: 700 1.25rem/1 inherit; box-shadow: 0 2px 0 rgba(0,0,0,.14); padding: 0; cursor: pointer; transition: transform .12s, opacity .12s; }
+.lb-tile:active { transform: translateY(2px); box-shadow: none; }
+.lb-tile.used { opacity: .15; }
+@media (max-width: 380px) { .lb-slot { width: 28px; height: 34px; font-size: 1.05rem; } }
+.logo-admin-card input.missing { border-color: #e3a008; }
+.logo-named { font-size: .8rem; display: flex; gap: 6px; align-items: flex-start; }

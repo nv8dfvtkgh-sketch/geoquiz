@@ -184,6 +184,8 @@ export interface QuestionMsg {
   shape?: { d: string; w: number; h: number }; // silhouette à deviner (coordonnées recentrées)
   image?: string; // jeton d'une photo de quiz créé
   imageFx?: 'logo' | 'zoom'; // logo de marque (« zoom » : d'abord en gros plan)
+  /** Marques : cases (lettres par mot), lettres proposées et lettres déjà posées (niveau facile). */
+  letters?: { slots: number[]; tiles: string[]; given?: (string | null)[] };
   emoji?: string; // grand pictogramme (plats, animaux)
   sign?: string; // panneau du code de la route à dessiner
   kit?: KitSpec; // maillot à dessiner

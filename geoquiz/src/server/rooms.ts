@@ -703,7 +703,7 @@ export class Room {
     this.retrying = !!retry;
     this.questions = retry ? retry
       : this.quizContent ? customQuestions(this.settings.quiz!, this.quizContent, Math.random)
-      : this.logoList ? brandQuestions(this.logoList, this.settings, Math.random)
+      : this.logoList ? brandQuestions(this.logoList, this.settings, Math.random, this.avoid)
       : this.challengeItems ? this.challengeQuestions()
       : this.reviewItems ? this.reviewQuestions() : drawQuestions(this.settings, Math.random, this.avoid, [...new Set([...this.members.values()].map((m) => m.lang))], this.hasKid());
     // Une revanche ne repose pas les mêmes questions.
@@ -1039,6 +1039,7 @@ export class Room {
       params: { ...(q.extraParams ?? {}), ...(q.promptName ? { name: localize(q.promptName, lang) } : {}) },
       image: q.imageRef && !q.imageRef.startsWith('wiki:snd:') ? r.flagTokens[q.imageRef] : undefined,
       imageFx: q.imageFx,
+      letters: q.letters,
       sound: q.imageRef?.startsWith('wiki:snd:') ? r.flagTokens[q.imageRef] : undefined,
       clues: q.clues?.map((c) => localize(c, lang)),
       kit: q.kit,
