@@ -1,4 +1,6 @@
 // Barre de navigation en bas (comme une appli) : Jouer, Aujourd'hui, Classements, Profil.
+import { AdventCard } from './screens/Advent';
+import { adventVisible } from '../shared/advent';
 import { cameFrom } from './screens/Puzzles';
 import { useEffect, useState } from 'react';
 import { api } from './account';
@@ -85,6 +87,7 @@ export function TodayScreen() {
     <div className="home today">
       <div className="home-head"><h1>{t('nav.today')}</h1><p className="muted">{t('today.hint')}</p></div>
       <HomeworkCard />
+      {adventVisible() && <AdventCard />}
       {theme && (
         <button type="button" className="event-card ev-daily" onClick={() => openGame('daily')}>
           <span className="event-emoji" aria-hidden="true">{theme.emoji}</span>

@@ -4,9 +4,10 @@
 //     partie en mémoire et gère les WebSockets de tous ses joueurs.
 //   - La partie rapide passe par un Durable Object unique (QuickDO) qui associe les joueurs.
 // Le moteur de jeu (src/server/rooms.ts, categories.ts, data.ts) est le même que la version Node.
+import { adventRefusal } from '../shared/advent';
 import { boardQuestionsJson } from '../server/boardplay';
 import type { ClientMsg, ServerMsg, Settings } from '../shared/protocol';
-import { categoryInfos, poolCounts } from '../server/categories';
+import { adventPreview, categoryInfos, poolCounts } from '../server/categories';
 import { fetchPhoto } from '../server/photos';
 import { challengeMeta, withMeta } from '../server/sharemeta';
 import { countryList, eventList, flagPath, geoJson, printSheet } from '../server/print';
@@ -149,6 +150,12 @@ export default {
 
       if (p.startsWith('/api/')) {
         await ensureData(env);
+        if (p === '/api/advent-preview') {
+          const auth = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+          if (!env.ADMIN_PASSWORD || !safeEqual(auth, env.ADMIN_PASSWORD)) return json({ error: 'admin.denied' }, 401);
+          const day = Math.max(1, Math.min(24, Number(url.searchParams.get('day')) || 1));
+          return json(adventPreview(day), 200, 'no-store');
+        }
         if (p === '/api/catalog') return json(catalog(categoryInfos(), config.maxPlayers, poolCounts()), 200, 'public, max-age=300');
         if (p === '/api/tournament') {
           const tn = nextTournament();
@@ -194,6 +201,11 @@ export default {
               : Date.now() > v.cal.qualifyEnd ? 'gm.closed' : v.played ? 'gm.played' : !v.allowed.includes(b.settings.gm?.div) ? 'gm.division' : null;
             if (why) return json({ error: why }, 409);
           }
+          // Calendrier de l'Avent : réservé aux comptes, seulement les cases déjà ouvertes.
+          if ((body as any)?.settings?.category === 'advent') {
+            const why = adventRefusal(tok ? await accountsStub(env).fetch('https://x/api/advent', { headers: { Authorization: `Bearer ${tok}` } }).then((r) => r.json() as any).catch(() => null) : null, body);
+            if (why) return json({ error: why }, 409);
+          }
           if (tok && (body as any)?.settings?.category === 'daily') {
             const d = await accountsStub(env).fetch('https://x/api/daily', { headers: { Authorization: `Bearer ${tok}` } }).then((r) => r.json() as any).catch(() => null);
             if (d?.me) return json({ error: 'daily.done' }, 409);
@@ -203,7 +215,7 @@ export default {
         }
         // Quiz créés et espace d'administration : traités par le Durable Object des quiz.
         // Comptes joueurs, progression et classement : Durable Object des comptes.
-        if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) return accountsStub(env).fetch(request);
+        if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/advent' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) return accountsStub(env).fetch(request);
         if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/')) return quizStub(env).fetch(request);
         if (p === '/api/map/world') return json(worldJson, 200, 'public, max-age=86400');
         m = p.match(/^\/api\/map\/region\/([A-Z]{2})\/(groups|subs)$/);

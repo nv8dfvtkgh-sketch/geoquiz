@@ -28,6 +28,7 @@ import { reportPlay } from './stats';
 import { BoardOnline, DuelScreen } from './screens/Duels';
 import { TriviaScreen } from './screens/Trivia';
 import { GeoMastersScreen } from './screens/GeoMasters';
+import { AdventScreen } from './screens/Advent';
 import { installRipple } from './fx';
 installRipple();
 import { earnCollector, earnSticker, syncAlbum } from './album';
@@ -227,6 +228,7 @@ export function App() {
           {s.screen === 'bac' && <BacSetup />}
           {s.screen === 'trivia' && <TriviaScreen />}
           {s.screen === 'geomasters' && <GeoMastersScreen />}
+          {s.screen === 'advent' && <AdventScreen />}
           {s.screen === 'duel' && <DuelScreen />}
           {s.screen === 'revision' && <RevisionScreen />}
           {s.screen === 'final' && <Final />}

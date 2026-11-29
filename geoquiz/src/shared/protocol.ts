@@ -33,6 +33,7 @@ export interface Settings {
   theme?: string; // thème des questions du plateau
   bac?: import('./bac').BacConfig; // Petit Bac : catégories, manches, temps, lettres rares
   gm?: { div: import('./gm').GmDivision; stage: 'qualif' | import('./gm').GmStage }; // Geo Masters
+  advent?: number; // calendrier de l'Avent : la case (1 à 24)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -316,4 +317,6 @@ export interface Reward {
   badges: string[]; best?: number; unlocked?: 'medium' | 'hard';
   /** Autocollant rare offert pour 7 jours d'affilée (et la série atteinte). */
   streakSticker?: string; streak?: number;
+  /** Calendrier de l'Avent : points de la case (0 = déjà jouée, sans points), cumul, rang général. */
+  advent?: { day: number; pts: number; late: boolean; replay: boolean; total: number; rank: number; done: number; stickers: string[] };
 }

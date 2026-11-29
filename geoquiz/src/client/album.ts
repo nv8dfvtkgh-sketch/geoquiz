@@ -1,6 +1,6 @@
 // Album d'autocollants : un autocollant à chaque partie terminée. Sur l'appareil pour les
 // invités ; sur le compte (et l'appareil) pour les joueurs connectés.
-import { albumPageFor, ALBUM, COLLECTOR_MIN, COLLECTORS, STICKERS, STICKER_IDS, type Sticker } from '../shared/stickers';
+import { albumPageFor, ALBUM, COLLECTOR_MIN, COLLECTORS, SERVER_STICKERS, STICKERS, STICKER_IDS, type Sticker } from '../shared/stickers';
 import { loadEvents, monthFor, weekFor } from './events';
 import { api, savedAuth } from './account';
 import { addPending, clearPending, loadPending } from './guest';
@@ -19,7 +19,7 @@ function saveAlbum(a: Album) {
 /** Tirage dans la page du jeu (ou tout l'album) : les autocollants pas encore collés sortent
  *  deux fois plus souvent, les rares moins. */
 function draw(have: Album, page?: string): Sticker {
-  const list = ALBUM.find((p) => p.id === page)?.stickers ?? STICKERS;
+  const list = (ALBUM.find((p) => p.id === page)?.stickers ?? STICKERS).filter((x) => !SERVER_STICKERS.has(x.id));
   const w = list.map((x) => (have[x.id] ? 1 : 2) * (x.rare ? 0.3 : 1));
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
@@ -40,6 +40,8 @@ let lastEarn = 0;
 const seen = new Set<string>();
 /** Partie terminée : un nouvel autocollant (une fois par fin de partie, même après une reconnexion). */
 export async function earnSticker(key?: string, game?: string) {
+  // Calendrier de l'Avent : c'est le serveur qui donne l'autocollant de la case.
+  if (game === 'advent') return;
   const now = Date.now();
   if (now - lastEarn < 1500 || (key && seen.has(key))) return;
   if (key) seen.add(key);

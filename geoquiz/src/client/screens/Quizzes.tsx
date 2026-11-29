@@ -1,4 +1,5 @@
 // « Crée ton quiz » : mes quiz, éditeur, fiche d'un quiz à jouer, et espace de validation (admin).
+import { setAdventDemo } from './Advent';
 import { Fragment, useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type RoomKind, type Settings } from '../../shared/protocol';
 import { createGame } from '../net';
@@ -432,7 +433,7 @@ export function Admin() {
   const [list, setList] = useState<any[] | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
-  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats'>('stats');
+  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats' | 'advent'>('stats');
   const [open, setOpen] = useState<any>(null);
   const [imgs, setImgs] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
@@ -530,19 +531,20 @@ export function Admin() {
   const tabs = (
     <div className="seg admin-tabs">
       <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}>📊 {t('admin.tabStats')}</button>
+      <button type="button" aria-pressed={tab === 'advent'} onClick={() => setTab('advent')}>🎄 {t('adv.title')}</button>
       <button type="button" aria-pressed={tab === 'quizzes'} onClick={() => setTab('quizzes')}>{t('admin.tabQuizzes')}</button>
       <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>{t('admin.tabPlayers')}</button>
       <button type="button" aria-pressed={tab === 'feedback'} onClick={() => setTab('feedback')}>{t('admin.tabFeedback')}</button>
       <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>{t('admin.tabReports')}</button>
     </div>
   );
-  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats') {
+  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats' || tab === 'advent') {
     return (
       <div className="quizzes panel">
         <BackLink onClick={() => { history.replaceState(null, '', '/'); go('home'); }} label={t('setup.backHome')} />
         <h1>{t('admin.title')}</h1>
         {tabs}
-        {tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
+        {tab === 'advent' ? <AdventAdmin pwd={pwd} /> : tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
       </div>
     );
   }
@@ -923,6 +925,56 @@ function GameQuestions({ game, auth }: { game: string; auth: Record<string, stri
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+/** Calendrier de l'Avent : participation par case, classement complet (Excel), aperçu des questions, mode démo. */
+function AdventAdmin({ pwd }: { pwd: string }) {
+  const { t, lang, go } = useApp();
+  const [data, setData] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+  const [day, setDay] = useState(1);
+  const [prev, setPrev] = useState<any>(null);
+  const auth = { Authorization: `Bearer ${pwd}` };
+  useEffect(() => { api('/api/admin/stats/advent-board', { headers: auth } as never).then((r) => (r.ok ? setData(r.data) : setFailed(true))); }, []);
+  useEffect(() => { setPrev(null); api(`/api/advent-preview?day=${day}`, { headers: auth } as never).then((r) => r.ok && setPrev(r.data)); }, [day]);
+  if (failed) return <p className="error">{t('admin.statsError')}</p>;
+  if (!data) return <div className="loading" />;
+  const nm = (n: any) => n?.[lang] ?? n?.fr ?? '';
+  const exportXlsx = () => {
+    const rows = [[t('adv.a.rank'), t('adv.a.player'), t('adv.a.country'), t('adv.pts'), t('adv.a.time'), t('adv.a.done')], ...data.general.map((r: any) => [r.rank, r.p, r.c ?? '', r.pts, Math.round(r.ms / 1000), r.n])];
+    const days = [[t('adv.h.day'), t('adv.h.theme'), t('adv.a.players'), t('adv.a.official'), t('adv.a.avg')], ...data.days.map((d: any) => [d.day, nm(data.themes[d.day - 1]?.n), d.players, d.official, d.avg])];
+    download(writeXlsx([{ name: t('adv.tab.general'), rows: rows.map((r: any[]) => r.map(String)), widths: [8, 24, 8, 10, 10, 10], bold: [0] }, { name: t('adv.a.days'), rows: days.map((r: any[]) => r.map(String)), widths: [8, 36, 10, 10, 10], bold: [0] }]), `quizellige-avent-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+  const demo = () => { setAdventDemo(day, data.themes); go('advent'); window.scrollTo(0, 0); };
+  return (
+    <div className="stats-admin adv-admin">
+      <div className="profile-stats st-kpis">
+        <div><strong>{data.players}</strong><span>{t('adv.a.players')}</span></div>
+        <div><strong>{data.today < 1 ? '—' : Math.min(data.today, 24)}</strong><span>{t('adv.a.today')}</span></div>
+        <div><strong>{data.days.reduce((s: number, d: any) => s + d.players, 0)}</strong><span>{t('adv.a.plays')}</span></div>
+      </div>
+      <div className="st-actions"><button type="button" className="btn ghost" onClick={exportXlsx}>📊 {t('adv.a.export')}</button></div>
+      <h3>{t('adv.a.days')}</h3>
+      <div className="st-table-wrap"><table className="st-table">
+        <thead><tr><th>{t('adv.h.day')}</th><th>{t('adv.h.theme')}</th><th>{t('adv.a.players')}</th><th>{t('adv.a.official')}</th><th>{t('adv.a.avg')}</th></tr></thead>
+        <tbody>{data.days.map((d: any) => <tr key={d.day}><td>{d.day}</td><td>{data.themes[d.day - 1]?.e} {nm(data.themes[d.day - 1]?.n)}</td><td>{d.players}</td><td>{d.official}</td><td>{d.avg}/10</td></tr>)}</tbody>
+      </table></div>
+      <h3>{t('adv.tab.general')}</h3>
+      {data.general.length ? <ol className="adv-list">{data.general.slice(0, 20).map((r: any) => <li key={r.rank}><span>{r.rank}</span><span>{r.p}</span><span>{r.pts}</span><span className="muted">{Math.round(r.ms / 1000)} s</span></li>)}</ol> : <p className="muted">{t('adv.noRanking')}</p>}
+      <h3>{t('adv.a.preview')}</h3>
+      <div className="adv-admin-pick">
+        <label>{t('adv.h.day')} <select value={day} onChange={(e) => setDay(Number(e.target.value))}>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
+        <button type="button" className="btn primary" onClick={demo}>▶️ {t('adv.a.demo')}</button>
+      </div>
+      <p className="muted small">{t('adv.a.demoHint')}</p>
+      {prev ? (
+        <div className="adv-admin-q">
+          <p><strong>{prev.theme?.e} {nm(prev.theme?.n)}</strong></p>
+          <ol>{prev.questions.map((q: any) => <li key={q.id}><span className={`st-tier t${q.tier}`}>{[t('diff.easy'), t('diff.medium'), t('diff.hard')][q.tier - 1]}</span> {q.q.fr}<br /><strong>✔ {q.a[0].fr}</strong> <span className="muted">· {q.a.slice(1).map((x: any) => x.fr).join(' · ')}</span></li>)}</ol>
+        </div>
+      ) : <div className="loading" />}
     </div>
   );
 }

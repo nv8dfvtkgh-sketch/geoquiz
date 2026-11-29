@@ -7,7 +7,7 @@ import { formatTime } from './i18n';
 import { createGame } from './net';
 import { useApp } from './state';
 
-const NOT_CHALLENGEABLE = new Set(['daily', 'custom']);
+const NOT_CHALLENGEABLE = new Set(['daily', 'custom', 'advent']);
 
 function Board({ results, me }: { results: ChallengeEntry[]; me?: string }) {
   const { t } = useApp();

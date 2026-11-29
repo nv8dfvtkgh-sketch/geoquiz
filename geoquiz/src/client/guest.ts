@@ -4,7 +4,7 @@ import { savedAuth } from './account';
 
 /** Jeux réservés aux joueurs connectés : défis, classements, compétitions, niveaux spéciaux, duels. */
 export const ACCOUNT_GAMES = new Set(['daily', 'week', 'month', 'league', 'tournament', 'geomasters', 'passport', 'ev_percy_fan', 'review', 'classes']);
-export type LockReason = 'challenge' | 'ranking' | 'special' | 'duel' | 'sticker' | 'progress' | 'profile' | 'create' | 'quick' | 'review' | 'class' | 'bac';
+export type LockReason = 'challenge' | 'ranking' | 'special' | 'duel' | 'sticker' | 'progress' | 'profile' | 'create' | 'quick' | 'review' | 'class' | 'bac' | 'advent';
 export const LOCK_OF: Record<string, LockReason> = {
   daily: 'challenge', week: 'challenge', month: 'challenge',
   league: 'ranking', tournament: 'ranking', geomasters: 'ranking',

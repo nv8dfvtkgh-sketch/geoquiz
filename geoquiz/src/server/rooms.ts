@@ -1,5 +1,6 @@
 // Moteur de jeu : salles (solo, duel, multijoueur), manches, scores, reconnexion.
 // Le serveur fait autorité : il tire les questions, vérifie les réponses et compte les points.
+import { adventToday } from '../shared/advent';
 import {
   BATTLE_LIVES, DEFAULT_SETTINGS, LANGS, LIMITS, type TeamScore, type ClientMsg, type Lang, type PlayerRound, type PublicPlayer,
   type QuestionMsg, type RecapItem, type Reveal, type RoomKind, type RoomSnapshot, type RoomState,
@@ -11,7 +12,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, customQuestions, dailyQuestions, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, customQuestions, dailyQuestions, adventQuestions, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -68,7 +69,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom';
+export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -161,6 +162,7 @@ export function validSettings(s: any): Settings | null {
     wager: !!s.wager,
     ...(cat.id === 'bac' ? { bac: cleanBac(s.bac) } : {}),
     ...(cat.id === 'gm' ? gmClean(s) : {}),
+    ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
     ...(cat.id === 'board' ? { board: BOARD_GAMES.includes(s.board) ? s.board : 'ttt', theme: BOARD_THEMES[s.theme] ? s.theme : 'geo' } : {}),
   };
 }
@@ -181,6 +183,8 @@ export const cleanLang = (l: any): Lang => (LANGS.includes(l) ? l : 'fr');
 /** Tirage des questions selon les réglages. */
 export function drawQuestions(settings: Settings, rnd: () => number = Math.random, avoid: string[] = [], langs: Lang[] = [], kids = false): InternalQuestion[] {
   if (settings.category === 'daily') return dailyQuestions();
+  // Calendrier de l'Avent : jamais une case pas encore ouverte (même en changeant les réglages d'une salle).
+  if (settings.category === 'advent') { const d = settings.advent ?? 1; return d <= Math.min(adventToday(), 24) ? adventQuestions(d) : []; }
   if (settings.category === 'survival') return survivalQuestions(rnd);
   if (settings.category === 'trivia') return triviaQuestions(rnd, avoid);
   if (settings.category === 'gm') return gmQuestions(settings.gm?.div ?? 'college', settings.count, rnd, avoid);
@@ -1276,6 +1280,7 @@ export class Room {
         assignment: this.assignment, tournament: this.tournament,
         gm: this.settings.gm?.stage === 'qualif' && this.gmSeason ? { season: this.gmSeason, div: this.settings.gm.div, points: p.score } : undefined,
         event: this.settings.category === 'event' ? activeEvent()?.id : undefined,
+        advent: this.settings.category === 'advent' ? this.settings.advent : undefined,
         items: this.recap.map((x, i) => ({
           c: x.q.category, t: x.q.target.includes('|') && ['trivia', 'gm'].includes(this.settings.category) ? x.q.target.split('|')[1] : x.q.target, ok: !!res[i]?.correct,
           z: this.reviewItems?.[(x.q as any).reviewIndex ?? -1]?.z ?? (this.settings.category === 'daily' ? 'world' : this.settings.zone),

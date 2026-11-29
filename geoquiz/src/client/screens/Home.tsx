@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AdventCard } from './Advent';
+import { adventVisible } from '../../shared/advent';
 import { FAMILIES, findGame, Icon, type GameDef } from '../games';
 import { createGame, joinGame, lastGame } from '../net';
 import { HomeworkCard } from './School';
@@ -151,6 +153,8 @@ function Games() {
           <span className="continue-go">{t('home.play')}</span>
         </button>
       )}
+
+      {adventVisible() && <AdventCard />}
 
       {/* Défis : du jour, de la semaine (s'il n'est pas dans « En direct »), du mois — en cartes côte à côte. */}
       <div className="challenge-row">

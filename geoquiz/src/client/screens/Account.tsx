@@ -2,7 +2,7 @@
 // et carte des gains en fin de partie.
 import { openWhatsApp } from '../geo';
 import { loadAlbum } from '../album';
-import { REFERRAL_COLLECTOR } from '../../shared/stickers';
+import { REFERRAL_COLLECTOR, STICKERS } from '../../shared/stickers';
 import { loadPending } from '../guest';
 import { GuestPerks } from './Gate';
 import { Avatar, AvatarDresser } from './Collect';
@@ -530,8 +530,18 @@ export function RewardCard() {
     );
   }
   if (!r) return <div className="reward"><p className="muted">{t('reward.saving')}</p></div>;
+  const adv = r.advent;
   return (
     <div className={`reward ${r.levelUp ? 'up' : ''}`}>
+      {adv && (
+        <div className="adv-reward">
+          <strong>🎄 {t('adv.dayN', { n: adv.day })}</strong>
+          <p>{adv.replay ? t('adv.r.replay') : adv.late ? t('adv.r.late') : t('adv.r.pts', { pts: adv.pts })}</p>
+          <p className="muted small">{t('adv.r.total', { total: adv.total.toLocaleString(lang), rank: adv.rank, done: adv.done })}</p>
+          {adv.stickers.length > 0 && <p className="adv-reward-st">{adv.stickers.map((id) => { const st = STICKERS.find((x) => x.id === id); return st ? <span key={id} title={st.n[lang] ?? st.n.fr}>{st.e} {st.n[lang] ?? st.n.fr}</span> : null; })}</p>}
+          <button type="button" className="btn primary wide" onClick={() => { go('advent'); window.scrollTo(0, 0); }}>{t('adv.backToCal')}</button>
+        </div>
+      )}
       <div className="reward-xp"><strong>+{r.xp} XP</strong>{r.levelUp && <span className="reward-up">{t('reward.levelUp', { n: r.level })}</span>}</div>
       <LevelBar level={r.level} levelXp={r.levelXp} levelNeed={r.levelNeed} title={r.title} />
       {r.unlocked && <p className="reward-unlock">🔓 {t('reward.unlocked', { diff: t(`diff.${r.unlocked}`) })}</p>}

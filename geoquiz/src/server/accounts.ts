@@ -2,10 +2,12 @@
 // Indépendant de la plateforme : même stockage clé-valeur que les quiz créés (fichiers en
 // Node, Durable Object « AccountsDO » sur Cloudflare). Tout ce qui rapporte des points est
 // calculé ici, à partir des résultats que la salle envoie : le navigateur ne peut pas tricher.
+import { ADVENT_THEMES } from './advent-themes';
+import { ADVENT_PODIUM, ADVENT_STEPS, ADVENT_YEAR, adventPoints, adventSticker, adventToday } from '../shared/advent';
 import type { KV } from './quizzes';
 import { gmCalendar, prevSeason } from './gm';
 import { GM_DIVISIONS, GM_LIVE, gmDivisionsFor, gmSemiSpots, type GmDivision, type GmStage } from '../shared/gm';
-import { COLLECTOR_IDS, isUnlocked, LOOK_BY_ID, REFERRAL_COLLECTOR, STICKER_IDS, STICKERS, type Look } from '../shared/stickers';
+import { COLLECTOR_IDS, isUnlocked, LOOK_BY_ID, REFERRAL_COLLECTOR, SERVER_STICKERS, STICKER_IDS, STICKERS, type Look } from '../shared/stickers';
 
 // ------------------------------------------------------------------ types
 import { AVATARS, BADGES, UNLOCK_AT, type AgeGroup, type CatStats, type ChallengeEntry, type ChallengeView, type Me, type Reward, type Settings } from '../shared/protocol';
@@ -30,6 +32,9 @@ interface FeedbackItem {
   id: string; at: number; rating: number; tags: string[]; comment: string; game: string; games: number;
   lang: string; look: string; device: string; screen: string; pseudo?: string; age?: string;
 }
+interface AdventRow { p: string; av: string; c?: string; pts: number; ms: number; d: Record<number, { ok: number; n: number; ms: number; pts: number; at: number; l?: 1 }> }
+/** Classement général : points, puis le moins de temps cumulé sur les parties officielles. */
+const adventRanking = (board: Record<string, AdventRow>) => Object.entries(board).sort((x, y) => y[1].pts - x[1].pts || (x[1].ms ?? 0) - (y[1].ms ?? 0));
 interface DailyRow { correct: number; total: number; timeMs: number; pseudo: string; avatar: string; country?: string }
 
 export interface GameResult {
@@ -57,6 +62,8 @@ export interface GameResult {
   gm?: { season: string; div: string; points: number };
   /** Événement du moment joué (badge si au moins 50 %). */
   event?: string;
+  /** Calendrier de l'Avent : la case jouée. */
+  advent?: number;
   /** Chaque question (jeu, cible, zone, réussie ?) : alimente le mode révision. */
   items?: { c: string; t: string; z: string; ok: boolean }[];
 }
@@ -594,7 +601,7 @@ export class AccountService {
       // Récompense de série : un autocollant rare tous les 7 jours d'affilée (un qu'on n'a pas encore, si possible).
       if (a.days.streak % 7 === 0) {
         a.album ??= {};
-        const rares = STICKERS.filter((x) => x.rare && !COLLECTOR_IDS.has(x.id));
+        const rares = STICKERS.filter((x) => x.rare && !COLLECTOR_IDS.has(x.id) && !SERVER_STICKERS.has(x.id));
         const pool = rares.filter((x) => !a.album![x.id]);
         const pick = (pool.length ? pool : rares)[Math.floor(Math.random() * (pool.length || rares.length))];
         if (pick) { a.album[pick.id] = Math.min(99, (a.album[pick.id] ?? 0) + 1); streakSticker = pick.id; }
@@ -629,6 +636,12 @@ export class AccountService {
     give('tourney', r.tournament === true && r.rank === 1 && r.players >= 3);
     if (typeof r.event === 'string' && /^[a-z0-9]{3,24}$/.test(r.event)) give(`ev_${r.event}`, accuracy >= 50 && total >= 5);
 
+    // Calendrier de l'Avent : la première partie de chaque case compte (moitié en rattrapage).
+    let advent: Reward['advent'];
+    if (r.category === 'advent' && r.kind === 'solo' && Number.isInteger(r.advent) && r.advent! >= 1 && r.advent! <= 24 && r.advent! <= adventToday(this.now())) {
+      advent = await this.adventRecord(a, r.advent!, correct, total, Math.max(0, Math.round(r.timeMs ?? 0)));
+    }
+
     await this.save(a);
     // Classement de la semaine.
     const wk = `lb:${weekOf(this.now())}`;
@@ -649,7 +662,79 @@ export class AccountService {
     await this.bump('games', 1, r.category);
 
     const lv = levelOf(a.xp);
-    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked, streakSticker, streak: a.days.streak };
+    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked, streakSticker, streak: a.days.streak, advent };
+  }
+
+  // ---------------------------------------------------------------- calendrier de l'Avent
+  /** Une case terminée. Seule la première partie, le jour même, compte au classement (100 points par bonne réponse) ;
+   *  une case rattrapée plus tard est enregistrée hors classement ; rejouer ne change rien. */
+  private async adventRecord(a: Account, day: number, correct: number, total: number, ms: number): Promise<NonNullable<Reward['advent']>> {
+    const key = `adv:${ADVENT_YEAR}`;
+    const board = (await this.kv.get<Record<string, AdventRow>>(key)) ?? {};
+    const row: AdventRow = board[a.id] ?? { p: a.pseudo, av: a.avatar, c: a.country, d: {}, pts: 0, ms: 0 };
+    row.p = a.pseudo; row.av = a.avatar; row.c = a.country;
+    const replay = !!row.d[day];
+    const late = day < adventToday(this.now());
+    let pts = 0;
+    const stickers: string[] = [];
+    if (!replay) {
+      pts = adventPoints(correct, late);
+      row.d[day] = { ok: correct, n: total, ms, pts, at: this.now(), ...(late ? { l: 1 as const } : {}) };
+      const official = Object.values(row.d).filter((x) => !x.l);
+      row.pts = official.reduce((t, x) => t + x.pts, 0);
+      row.ms = official.reduce((t, x) => t + x.ms, 0);
+      board[a.id] = row;
+      await this.kv.put(key, board);
+      a.album ??= {};
+      const give = (id: string) => { if (!a.album![id]) { a.album![id] = 1; stickers.push(id); } };
+      give(adventSticker(day));
+      const done = Object.keys(row.d).length;
+      for (const st of ADVENT_STEPS) if (done >= st.n) give(st.id);
+    }
+    const rank = adventRanking(board).findIndex(([id]) => id === a.id) + 1;
+    return { day, pts, late, replay, total: row.pts, rank, done: Object.keys(row.d).length, stickers };
+  }
+
+  /** Vue du calendrier : mes cases, classement général et classement d'une case.
+   *  Les thèmes des cases pas encore ouvertes ne sont jamais envoyés. */
+  async advent(token: string | null, dayWanted?: number) {
+    const today = adventToday(this.now());
+    const board = (await this.kv.get<Record<string, AdventRow>>(`adv:${ADVENT_YEAR}`)) ?? {};
+    const a = token ? await this.byToken(token) : null;
+    const general = adventRanking(board);
+    const open = Math.min(Math.max(today, 0), 24);
+    const day = Math.max(1, Math.min(open || 1, dayWanted || open || 1));
+    const ofDay = Object.entries(board).filter(([, v]) => v.d[day] && !v.d[day].l).sort((x, y) => y[1].d[day].pts - x[1].d[day].pts || x[1].d[day].ms - y[1].d[day].ms);
+    const mine = a ? board[a.id] : undefined;
+    const rankG = a ? general.findIndex(([id]) => id === a.id) + 1 : 0;
+    const rankD = a ? ofDay.findIndex(([id]) => id === a.id) + 1 : 0;
+    // Fin du calendrier : le podium reçoit ses autocollants.
+    if (a && today > 24 && rankG >= 1 && rankG <= 3) {
+      a.album ??= {};
+      const id = ADVENT_PODIUM[rankG - 1];
+      if (!a.album[id]) { a.album[id] = 1; await this.save(a); }
+    }
+    const row = (id: string, v: AdventRow, i: number) => ({ rank: i + 1, p: v.p, av: v.av, c: v.c, pts: v.pts, ms: v.ms, n: Object.keys(v.d).length, me: !!a && id === a.id });
+    return {
+      today, day, players: general.length, signedIn: !!a,
+      themes: ADVENT_THEMES.slice(0, open).map((t, i) => ({ day: i + 1, e: t.e, n: t.n })),
+      me: a ? {
+        days: mine?.d ?? {}, pts: mine?.pts ?? 0, ms: mine?.ms ?? 0, rank: rankG || null, dayRank: rankD || null,
+        done: mine ? Object.keys(mine.d).length : 0, correct: mine ? Object.values(mine.d).reduce((t, x) => t + x.ok, 0) : 0,
+      } : null,
+      general: general.slice(0, 50).map(([id, v], i) => row(id, v, i)),
+      daily: ofDay.slice(0, 30).map(([id, v], i) => ({ rank: i + 1, p: v.p, av: v.av, c: v.c, pts: v.d[day].pts, ok: v.d[day].ok, ms: v.d[day].ms, me: !!a && id === a.id })),
+    };
+  }
+
+  /** Administration : classement complet et participation par case. */
+  async adventAdmin() {
+    const board = (await this.kv.get<Record<string, AdventRow>>(`adv:${ADVENT_YEAR}`)) ?? {};
+    const days = Array.from({ length: 24 }, (_, i) => {
+      const rows = Object.values(board).map((v) => v.d[i + 1]).filter(Boolean);
+      return { day: i + 1, players: rows.length, official: rows.filter((x) => !x.l).length, avg: rows.length ? Math.round((rows.reduce((t, x) => t + x.ok, 0) / rows.length) * 10) / 10 : 0 };
+    });
+    return { today: adventToday(this.now()), players: Object.keys(board).length, days, themes: ADVENT_THEMES, general: adventRanking(board).map(([, v], i) => ({ rank: i + 1, p: v.p, c: v.c, pts: v.pts, ms: v.ms, n: Object.keys(v.d).length })) };
   }
 
   /** Classement du défi du jour : bonnes réponses, puis le plus rapide. */
@@ -933,18 +1018,18 @@ export class AccountService {
     if (op === 'get') return { album: a?.album ?? {} };
     if (op === 'add') {
       if (!a) throw new AccountError('account.signedOut');
-      if (!STICKER_IDS.has(id)) throw new AccountError('album.invalid');
+      if (!STICKER_IDS.has(id) || SERVER_STICKERS.has(id)) throw new AccountError('album.invalid');
       a.album![id] = COLLECTOR_IDS.has(id) ? 1 : Math.min(99, (a.album![id] ?? 0) + 1);
       return save();
     }
     if (op === 'merge') {
       if (!a) throw new AccountError('account.signedOut');
-      for (const [k, n] of Object.entries(b?.s ?? {})) if (STICKER_IDS.has(k) && Number.isFinite(+(n as number))) a.album![k] = Math.min(99, Math.max(a.album![k] ?? 0, Math.round(+(n as number))));
+      for (const [k, n] of Object.entries(b?.s ?? {})) if (STICKER_IDS.has(k) && !SERVER_STICKERS.has(k) && Number.isFinite(+(n as number))) a.album![k] = Math.min(99, Math.max(a.album![k] ?? 0, Math.round(+(n as number))));
       return save();
     }
     if (op === 'gift') {
       // Doublon offert : un code à donner à un ami (valable 14 jours, une seule fois).
-      if (!STICKER_IDS.has(id) || COLLECTOR_IDS.has(id)) throw new AccountError('album.invalid');
+      if (!STICKER_IDS.has(id) || COLLECTOR_IDS.has(id) || SERVER_STICKERS.has(id)) throw new AccountError('album.invalid');
       if (a) { if ((a.album![id] ?? 0) < 2) throw new AccountError('album.noDuplicate'); a.album![id]--; }
       let code: string;
       do code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => CODE_CHARS[x % CODE_CHARS.length]).join('');
@@ -1228,6 +1313,7 @@ export async function accountRoute(
       if (adminOk === null) return { status: 503, json: { error: 'admin.notConfigured' } };
       if (!adminOk) return { status: 401, json: { error: 'admin.denied' } };
       if (path === '/api/admin/stats' && method === 'GET') return { status: 200, json: await svc.adminStats() };
+      if (path === '/api/admin/stats/advent-board' && method === 'GET') return { status: 200, json: await svc.adventAdmin() };
       const m = path.match(/^\/api\/admin\/stats\/([a-z_0-9]{2,24})$/);
       if (m && method === 'GET') return { status: 200, json: await svc.adminGameQuestions(m[1]) };
       return null;
@@ -1277,6 +1363,7 @@ export async function accountRoute(
       return v ? { status: 200, json: v } : { status: 401, json: { error: 'account.signedOut' } };
     }
     if (path === '/api/daily' && method === 'GET') return { status: 200, json: await svc.daily(bearer || null) };
+    if (path === '/api/advent' && method === 'GET') return { status: 200, json: await svc.advent(bearer || null, Number(query.get('day')) || undefined) };
     if (path === '/api/gm' && method === 'GET') return { status: 200, json: await svc.gmView(bearer || null, query.get('div') ?? undefined) };
     if (path === '/api/referral' && method === 'POST') return { status: 200, json: await svc.referral(bearer ? await svc.byToken(bearer) : null, await body()) };
     if (path === '/api/album' && method === 'POST') return { status: 200, json: await svc.album(bearer ? await svc.byToken(bearer) : null, await body()) };

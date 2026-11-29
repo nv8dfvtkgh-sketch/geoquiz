@@ -79,7 +79,7 @@ test('aucune question ne contient la réponse', async () => {
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));
-      assert.ok(qs.length > 0 || ['event', 'week'].includes(cat), `${cat}/${qtype}`);
+      assert.ok(qs.length > 0 || ['event', 'week', 'advent'].includes(cat), `${cat}/${qtype}`);
       for (const q of qs) {
         if (q.kind === 'mcq') {
           assert.ok(q.options!.length >= 2 && q.options!.length <= 4);
@@ -1643,4 +1643,76 @@ test('Semaine F1 (30 nov. – 6 déc.) : défi de la semaine, collector, tuile E
   assert.ok(!live.some((e) => e.id === 'live-f1-2026'));
   assert.ok(COLLECTORS.some((x) => x.event === 'week-f1-2026'));
   assert.ok(extras.packs.wk_f1.length >= 80);
+});
+
+test("Calendrier de l'Avent : 24 cases de 10 questions, ouverture, points, rattrapage, autocollants", async () => {
+  const { AccountService } = await import('../src/server/accounts');
+  const { adventQuestions } = await import('../src/server/categories');
+  const { adventRefusal, adventToday } = await import('../src/shared/advent');
+  const { SERVER_STICKERS } = await import('../src/shared/stickers');
+  // Banque : 24 × 10 questions, du plus facile au plus dur, 4 réponses distinctes.
+  for (let d = 1; d <= 24; d++) {
+    const qs = adventQuestions(d);
+    assert.equal(qs.length, 10, `case ${d}`);
+    for (const q of qs) assert.equal(new Set(q.options!.map((o) => o.label.fr)).size, 4);
+  }
+  assert.equal(adventToday(Date.parse('2026-11-30T23:30:00Z')), 0);
+  assert.equal(adventToday(Date.parse('2026-12-01T00:30:00Z')), 1);
+  assert.equal(adventToday(Date.parse('2026-12-24T12:00:00Z')), 24);
+  assert.equal(adventToday(Date.parse('2026-12-25T12:00:00Z')), 25);
+  const solo = (d: number) => ({ kind: 'solo', settings: { advent: d } });
+  assert.equal(adventRefusal(null, solo(1)), 'advent.account');
+  assert.equal(adventRefusal({ signedIn: true, today: 0 }, solo(1)), 'advent.closed');
+  assert.equal(adventRefusal({ signedIn: true, today: 5 }, solo(6)), 'advent.locked');
+  assert.equal(adventRefusal({ signedIn: true, today: 5 }, { kind: 'room', settings: { advent: 5 } }), 'advent.solo');
+  assert.equal(adventRefusal({ signedIn: true, today: 5 }, solo(3)), null);
+  assert.equal(adventRefusal({ signedIn: true, today: 25 }, solo(3)), 'advent.over');
+
+  const store = new Map<string, unknown>();
+  const kv = {
+    get: async (k: string) => (store.has(k) ? structuredClone(store.get(k)) : undefined) as any,
+    put: async (k: string, v: unknown) => { store.set(k, structuredClone(v)); },
+    delete: async (k: string) => { store.delete(k); },
+    list: async (p: string) => [...store.keys()].filter((k) => k.startsWith(p)),
+  };
+  let now = Date.parse('2026-12-03T10:00:00Z');
+  const svc = new AccountService(kv, () => now);
+  const a = await svc.register({ pseudo: 'Noelle', password: 'secret1', age: 'u13' });
+  const b = await svc.register({ pseudo: 'Rudolph', password: 'secret1', age: 'u13' });
+  const game = (day: number, correct: number, timeMs: number) => ({ category: 'advent', difficulty: 'medium' as const, kind: 'solo' as const, mode: 'classic' as const, zone: 'world', lang: 'fr', players: 1, rank: 1, total: 10, correct, accuracy: correct * 10, timeMs, advent: day });
+  // Case du jour : 100 points par bonne réponse + autocollant.
+  const r = (await svc.record(a.token, game(3, 8, 40000)))!;
+  assert.equal(r.advent!.pts, 800);
+  assert.deepEqual(r.advent!.stickers, ['xm03']);
+  // Rejouer : rien ne change.
+  const again = (await svc.record(a.token, game(3, 10, 10000)))!;
+  assert.equal(again.advent!.replay, true);
+  assert.equal(again.advent!.total, 800);
+  // Rattrapage : hors classement, mais l'autocollant est gagné.
+  const late = (await svc.record(a.token, game(1, 10, 10000)))!;
+  assert.equal(late.advent!.late, true);
+  assert.equal(late.advent!.pts, 0);
+  assert.equal(late.advent!.total, 800);
+  // Case future : ignorée.
+  assert.equal((await svc.record(a.token, game(9, 10, 1000)))!.advent, undefined);
+  // Égalité de points : le plus rapide passe devant.
+  await svc.record(b.token, game(3, 8, 30000));
+  const v = await svc.advent(a.token);
+  assert.equal(v.general[0].p, 'Rudolph');
+  assert.equal(v.me!.rank, 2);
+  assert.equal(v.me!.done, 2);
+  assert.equal(v.daily.length, 2);
+  // Les thèmes des cases pas encore ouvertes restent secrets.
+  assert.equal(v.themes.length, 3);
+  // Palier de 6 cases : autocollant « Le petit gourmand ».
+  for (const d of [2, 4, 5, 6]) { now = Date.parse(`2026-12-0${d}T10:00:00Z`); if (d < 3) now = Date.parse('2026-12-06T10:00:00Z'); await svc.record(a.token, game(d, 5, 50000)); }
+  const me = (await svc.byToken(a.token))!;
+  assert.ok(me.album!.xmgourmand);
+  // Les autocollants de Noël ne s'ajoutent jamais depuis le navigateur.
+  assert.ok(SERVER_STICKERS.has('xmgold'));
+  await assert.rejects(() => svc.album(me, { op: 'add', id: 'xmgold' }));
+  // Podium : après le 24, les trois premiers reçoivent or, argent, bronze.
+  now = Date.parse('2026-12-26T10:00:00Z');
+  await svc.advent(a.token);
+  assert.ok((await svc.byToken(a.token))!.album!.xmgold);
 });

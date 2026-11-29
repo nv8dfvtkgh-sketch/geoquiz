@@ -1,5 +1,6 @@
 // Version Node.js : un seul processus (fichiers statiques + API + WebSocket), parties en mémoire.
 // Pour Cloudflare Workers, voir src/worker/index.ts.
+import { adventRefusal } from '../shared/advent';
 import { challengeMeta, withMeta } from './sharemeta';
 import { boardQuestionsJson } from './boardplay';
 import http from 'node:http';
@@ -7,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { ClientMsg, ServerMsg } from '../shared/protocol';
-import { categoryInfos, poolCounts } from './categories';
+import { adventPreview, categoryInfos, poolCounts } from './categories';
 import { fetchPhoto } from './photos';
 import { countryList, eventList, flagPath, geoJson, printSheet } from './print';
 import { nextTournament } from './tournament';
@@ -56,6 +57,8 @@ const fileKV: KV = {
 };
 const quizzes = new QuizService(fileKV);
 config.loadQuiz = (id, token) => quizzes.playable(id, token);
+// Tests locaux seulement : faire comme si l'on était à une autre date (FAKE_NOW=2026-12-05T10:00:00Z).
+if (process.env.FAKE_NOW) { const off = Date.parse(process.env.FAKE_NOW) - Date.now(); const real = Date.now.bind(Date); Date.now = () => real() + off; }
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
 const env = process.env;
 const accounts = new AccountService(fileKV, undefined, {
@@ -187,6 +190,10 @@ const server = http.createServer(async (req, res) => {
       // Défi du jour : un compte qui l'a déjà joué aujourd'hui attend demain.
       const tok = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       if (tok && body?.settings?.category === 'daily' && (await accounts.daily(tok).catch(() => null))?.me) return send(res, 409, JSON.stringify({ error: 'daily.done' }));
+      if (body?.settings?.category === 'advent') {
+        const why = adventRefusal(tok ? await accounts.advent(tok) : null, body);
+        if (why) return send(res, 409, JSON.stringify({ error: why }));
+      }
       // Geo Masters : qualification réservée aux comptes, une fois par saison, dans une division permise.
       if (body?.settings?.category === 'gm') {
         const v = await accounts.gmView(tok || null, body.settings.gm?.div);
@@ -196,7 +203,13 @@ const server = http.createServer(async (req, res) => {
       const code = await createRoom(body);
       return typeof code === 'string' ? send(res, 200, JSON.stringify({ code })) : send(res, 400, JSON.stringify(code));
     }
-    if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) {
+    if (p === '/api/advent-preview' && req.method === 'GET') {
+      const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+      if (!ADMIN_PASSWORD || !safeEqual(auth, ADMIN_PASSWORD)) return send(res, 401, JSON.stringify({ error: 'admin.denied' }));
+      const day = Math.max(1, Math.min(24, Number(url.searchParams.get('day')) || 1));
+      return send(res, 200, JSON.stringify(adventPreview(day)));
+    }
+    if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/advent' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) {
       const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const origin = env.PUBLIC_URL ?? `${req.headers['x-forwarded-proto'] ?? 'http'}://${req.headers.host}`;
       const r = await accountRoute(accounts, req.method ?? 'GET', p, url.searchParams,

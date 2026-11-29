@@ -106,6 +106,44 @@ export const ALBUM: AlbumPage[] = [
       s('backpack', '🎒', 'Cartable', 'School bag', 'Mochila', 'محفظة'), s('gradcap', '🎓', 'Toque de diplômé', 'Graduation cap', 'Birrete', 'قبعة التخرج', true),
     ],
   },
+  {
+    id: 'noel', e: '🎄', n: { fr: 'Noël 2026', en: 'Christmas 2026', es: 'Navidad 2026', ar: 'Christmas 2026' },
+    // Calendrier de l'Avent : 24 autocollants (un par case), 4 paliers (6, 12, 18, 24 cases) et le podium final.
+    stickers: [
+      s('xm01', '❄️', 'Premier flocon', 'First snowflake', 'Primer copo', 'First snowflake'),
+      s('xm02', '🧦', 'Chaussette de Noël', 'Christmas stocking', 'Calcetín navideño', 'Christmas stocking'),
+      s('xm03', '🔔', 'Clochette', 'Jingle bell', 'Cascabel', 'Jingle bell'),
+      s('xm04', '🕯️', 'Bougie', 'Candle', 'Vela', 'Candle'),
+      s('xm05', '🎀', 'Ruban rouge', 'Red ribbon', 'Lazo rojo', 'Red ribbon'),
+      s('xm06', '🧑‍🎄', 'Saint Nicolas', 'Saint Nicholas', 'San Nicolás', 'Saint Nicholas'),
+      s('xm07', '🧤', 'Moufles', 'Mittens', 'Manoplas', 'Mittens'),
+      s('xm08', '🍬', 'Sucre d\'orge', 'Candy cane', 'Bastón de caramelo', 'Candy cane'),
+      s('xm09', '🧸', 'Ours en peluche', 'Teddy bear', 'Osito de peluche', 'Teddy bear'),
+      s('xm10', '🐧', 'Manchot', 'Penguin', 'Pingüino', 'Penguin'),
+      s('xm11', '⛷️', 'Skieur', 'Skier', 'Esquiador', 'Skier'),
+      s('xm12', '🏔️', 'Sommet enneigé', 'Snowy peak', 'Cima nevada', 'Snowy peak'),
+      s('xm13', '🌨️', 'Nuage de neige', 'Snow cloud', 'Nube de nieve', 'Snow cloud'),
+      s('xm14', '☕', 'Chocolat chaud', 'Hot chocolate', 'Chocolate caliente', 'Hot chocolate'),
+      s('xm15', '🪄', 'Baguette magique', 'Magic wand', 'Varita mágica', 'Magic wand'),
+      s('xm16', '🎁', 'Paquet cadeau', 'Wrapped present', 'Paquete de regalo', 'Wrapped present'),
+      s('xm17', '🍿', 'Soirée film', 'Movie night', 'Noche de cine', 'Movie night'),
+      s('xm18', '🎶', 'Chant de Noël', 'Christmas carol', 'Villancico', 'Christmas carol'),
+      s('xm19', '🔮', 'Boule à neige', 'Snow globe', 'Bola de nieve', 'Snow globe'),
+      s('xm20', '🍪', 'Biscuits de Noël', 'Christmas cookies', 'Galletas de Navidad', 'Christmas cookies'),
+      s('xm21', '📜', 'Lettre au Père Noël', 'Letter to Santa', 'Carta a Papá Noel', 'Letter to Santa'),
+      s('xm22', '🎄', 'Sapin décoré', 'Decorated tree', 'Árbol decorado', 'Decorated tree'),
+      s('xm23', '🛷', 'Traîneau', 'Sleigh', 'Trineo', 'Sleigh'),
+      s('xm24', '🌟', 'Étoile du sapin', 'Tree-top star', 'Estrella del árbol', 'Tree-top star', true),
+      s('xmgourmand', '🍪', 'Le petit gourmand · Bonhomme en pain d\'épices', 'The little foodie · Gingerbread man', 'El pequeño goloso · Hombre de jengibre', 'The little foodie · Gingerbread man', true),
+      s('xmexplorer', '⛄', 'L\'explorateur de l\'hiver · Bonhomme de neige', 'The winter explorer · Snowman', 'El explorador del invierno · Muñeco de nieve', 'The winter explorer · Snowman', true),
+      s('xmreindeer', '🦌', 'Le renne magique · Renne de Noël', 'The magic reindeer · Christmas reindeer', 'El reno mágico · Reno de Navidad', 'The magic reindeer · Christmas reindeer', true),
+      s('xmlegend', '🎅', 'La légende de Noël · Père Noël doré', 'The Christmas legend · Golden Santa', 'La leyenda de la Navidad · Papá Noel dorado', 'The Christmas legend · Golden Santa', true),
+      s('xmgold', '🥇', 'Champion de Noël · Or', 'Christmas champion · Gold', 'Campeón de Navidad · Oro', 'Christmas champion · Gold', true),
+      s('xmsilver', '🥈', 'Champion de Noël · Argent', 'Christmas champion · Silver', 'Campeón de Navidad · Plata', 'Christmas champion · Silver', true),
+      s('xmbronze', '🥉', 'Champion de Noël · Bronze', 'Christmas champion · Bronze', 'Campeón de Navidad · Bronce', 'Christmas champion · Bronze', true),
+    ],
+  },
+
 ];
 export const STICKERS: Sticker[] = ALBUM.flatMap((p) => p.stickers);
 
@@ -139,6 +177,8 @@ export const COLLECTORS: Collector[] = [
   },
 ];
 export const COLLECTOR_IDS = new Set(COLLECTORS.map((x) => x.id));
+/** Autocollants de Noël : seulement donnés par le serveur (calendrier de l'Avent), jamais tirés au hasard ni ajoutés par le navigateur. */
+export const SERVER_STICKERS = new Set(ALBUM.find((p) => p.id === 'noel')?.stickers.map((x) => x.id) ?? []);
 export const STICKER_IDS = new Set([...STICKERS.map((x) => x.id), ...COLLECTOR_IDS]);
 
 // ------------------------------------------------------------------ page selon le jeu

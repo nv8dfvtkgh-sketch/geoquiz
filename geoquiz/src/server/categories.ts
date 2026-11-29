@@ -1,6 +1,8 @@
 // Catégories de quiz. Chaque catégorie déclare ses types de questions, les zones où elle
 // s'applique, comment choisir les cibles et comment fabriquer une question.
 // Ajouter une catégorie = ajouter un objet au registre (voir README, « fleuves »).
+import { adventPack } from '../shared/advent';
+import { ADVENT_THEMES } from './advent-themes';
 import type { CategoryInfo, Difficulty, KitSpec, Lang, MapSpec, Names, QKind } from '../shared/protocol';
 import {
   activeDailyTheme, activeEvent, activeMonth, activeWeek, capitalNameSet, countries, countryNameSet, extras, nameSet, regionMap, world, worldById, zones, ZoneCtx, type CountryItem, type EmojiItem, PACK_GAMES, type PackQ,
@@ -867,6 +869,29 @@ const weekCat: Category = {
   },
 };
 
+// ------------------------------------------------------------------ calendrier de l'Avent
+/** Une case = un pack de 10 questions, servies à tous dans le même ordre (du plus facile au plus dur). */
+const adventCat: Category = {
+  id: 'advent', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'],
+  pool() { return []; },
+  make(target, kind, zone, rnd) {
+    const pack = target.split('-')[0];
+    return packCat('advent', [pack]).make(target, kind, zone, rnd);
+  },
+};
+/** Administration : les 10 questions d'une case, bonne réponse en premier. */
+export function adventPreview(day: number) {
+  const qs = (extras.packs[adventPack(day)] ?? []).slice().sort((a, b) => a.tier - b.tier || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
+  return { day, theme: ADVENT_THEMES[day - 1], questions: qs.map((q) => ({ id: q.id, tier: q.tier, emoji: q.emoji, q: q.q, a: q.a })) };
+}
+export function adventQuestions(day: number): InternalQuestion[] {
+  const pack = adventPack(day);
+  const qs = (extras.packs[pack] ?? []).slice().sort((a, b) => a.tier - b.tier || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1])).slice(0, 10);
+  const rnd = seeded(`advent:${pack}`);
+  const world = zones.get('world')!;
+  return qs.map((q) => adventCat.make(q.id, 'mcq', world, rnd));
+}
+
 // ------------------------------------------------------------------ plus ou moins
 // Deux pays : lequel a le plus d'habitants / la plus grande surface ? Écart d'au moins 30 %.
 const hasStats = (id: string) => !!countries[id]?.pop && !!countries[id]?.area && !countries[id].dependency && !!worldById[id];
@@ -1580,7 +1605,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**
