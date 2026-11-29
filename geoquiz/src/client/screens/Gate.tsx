@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state';
 import { loadPending, type LockReason } from '../guest';
 
-const PERKS = ['stickers', 'challenges', 'ranking', 'progress', 'badges', 'special', 'duel', 'profile', 'sync'] as const;
-const PERK_ICON: Record<string, string> = { stickers: '🗂️', challenges: '📅', ranking: '🏆', progress: '📈', badges: '🏅', special: '🔥', duel: '⚔️', profile: '🎨', sync: '📱' };
+const PERKS = ['stickers', 'challenges', 'ranking', 'progress', 'badges', 'special', 'duel', 'create', 'profile', 'sync'] as const;
+const PERK_ICON: Record<string, string> = { stickers: '🗂️', challenges: '📅', ranking: '🏆', progress: '📈', badges: '🏅', special: '🔥', duel: '⚔️', create: '✏️', profile: '🎨', sync: '📱' };
 
 /** Ce qu'apporte un compte (page de connexion, fenêtre de blocage). */
 export function GuestPerks({ compact = false }: { compact?: boolean }) {

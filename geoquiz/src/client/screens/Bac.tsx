@@ -8,6 +8,7 @@ import { createGame } from '../net';
 import { sfx } from '../sound';
 import { useApp } from '../state';
 import { PuzzleBack } from './Puzzles';
+import { askAccount } from '../guest';
 
 const KEY = 'gq.bac';
 function loadCfg(): BacConfig {
@@ -16,7 +17,7 @@ function loadCfg(): BacConfig {
 
 // ======================================================================= réglages
 export function BacSetup() {
-  const { t, lang, name, fail } = useApp();
+  const { t, lang, name, fail, me } = useApp();
   const [cfg, setCfg] = useState<BacConfig>(loadCfg);
   const [preset, setPreset] = useState<string>('classic');
   const [custom, setCustom] = useState('');
@@ -94,8 +95,10 @@ export function BacSetup() {
         <label className="bac-rare"><input type="checkbox" checked={cfg.rare} onChange={(e) => save({ ...cfg, rare: e.target.checked })} /> {t('bac.rare', { letters: [...RARE].join(', ') })}</label>
       </section>
 
+      {me && <BacHistory userId={me.id} />}
+
       <div className="bac-go">
-        <button type="button" className="btn primary" onClick={() => start('room')}>{t('bac.room')}</button>
+        <button type="button" className="btn primary" onClick={() => (me ? start('room') : askAccount('bac'))}>{t('bac.room')}{!me && ' 🔒'}</button>
         <button type="button" className="btn ghost" onClick={() => start('solo')}>{t('bac.solo')}</button>
       </div>
     </div>
@@ -115,9 +118,56 @@ function useCountdown(ms: number, key: unknown) {
 }
 const fmt = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
+// ---------------------------------------------------------------- historique des mots (comptes)
+interface BacHistItem { d: string; l: string; c: string; w: string; p: number; st: string }
+const histKey = (id: string) => `gq.bacHist.${id}`;
+function loadHist(id: string): BacHistItem[] {
+  try { const v = JSON.parse(localStorage.getItem(histKey(id)) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function saveRound(id: string, v: BacView, you: string) {
+  const row = v.table?.find((r) => r.id === you);
+  if (!row) return;
+  const d = new Date().toISOString().slice(0, 10);
+  const items: BacHistItem[] = row.cells.map((c, i) => ({ d, l: v.letter, c: v.cats[i], w: c.word, p: c.points, st: c.status })).filter((x) => x.w);
+  const all = [...items, ...loadHist(id)].slice(0, 300);
+  try { localStorage.setItem(histKey(id), JSON.stringify(all)); } catch { /* ignoré */ }
+}
+/** « Mes mots » : les derniers mots joués et les meilleurs (sur cet appareil). */
+function BacHistory({ userId }: { userId: string }) {
+  const { t, lang } = useApp();
+  const [view, setView] = useState<'last' | 'best'>('last');
+  const all = loadHist(userId);
+  if (!all.length) return null;
+  const list = view === 'last' ? all.slice(0, 15) : [...all].sort((a, b) => b.p - a.p || a.w.localeCompare(b.w)).slice(0, 15);
+  const total = all.reduce((s, x) => s + x.p, 0);
+  return (
+    <section className="bac-hist">
+      <h2>{t('bac.hist.title')}</h2>
+      <p className="muted small">{t('bac.hist.sum', { n: all.length, pts: total })}</p>
+      <div className="seg">
+        <button type="button" aria-pressed={view === 'last'} onClick={() => setView('last')}>{t('bac.hist.last')}</button>
+        <button type="button" aria-pressed={view === 'best'} onClick={() => setView('best')}>{t('bac.hist.best')}</button>
+      </div>
+      <ul>
+        {list.map((x, i) => (
+          <li key={i}><span className="bac-hist-l">{x.l}</span><span className="muted small">{catLabel(x.c, lang)}</span><strong dir="auto">{x.w}</strong><span className={`bac-hist-p ${x.p ? '' : 'zero'}`}>{x.p} pt</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function BacOnline() {
-  const { s } = useApp();
+  const { s, me } = useApp();
   const v = s.bac;
+  const saved = useRef(new Set<string>());
+  useEffect(() => {
+    if (!me || !v || !(v.phase === 'round' || v.phase === 'end') || !s.you) return;
+    const k = `${s.room?.code}:${v.round}`;
+    if (saved.current.has(k)) return;
+    saved.current.add(k);
+    saveRound(me.id, v, s.you);
+  }, [v?.phase, v?.round]);
   useEffect(() => { if (v?.phase === 'end') { window.dispatchEvent(new CustomEvent('gq:finished', { detail: { game: 'bac' } })); sfx.end(); } }, [v?.phase]);
   if (!v) return <div className="loading" />;
   return (

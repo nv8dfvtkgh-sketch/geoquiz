@@ -22,7 +22,8 @@ import { SettingsButton } from './Settings';
 import { CapwordScreen, CompassScreen, GlobleScreen } from './screens/Puzzles';
 import { AlbumScreen, BetterToast, StickerToast } from './screens/Collect';
 import { LockSheet } from './screens/Gate';
-import { askAccount, LOCK_OF, needsAccount, screenNeedsAccount } from './guest';
+import { askAccount, captureRef, LOCK_OF, needsAccount, screenNeedsAccount, takeRef } from './guest';
+captureRef();
 import { reportPlay } from './stats';
 import { BoardOnline, DuelScreen } from './screens/Duels';
 import { TriviaScreen } from './screens/Trivia';
@@ -137,7 +138,11 @@ export function App() {
       if (ignoring) return;
       // Joueur connecté : la salle doit savoir à quel compte créditer la partie.
       if (msg.t === 'joined' && authRef.current) net.send({ t: 'auth', token: authRef.current });
-      if (msg.t === 'reward') setTimeout(refreshMe, 0);
+      if (msg.t === 'reward') {
+        setTimeout(refreshMe, 0);
+        // 7 jours d'affilée : l'autocollant rare offert par le serveur s'affiche tout de suite.
+        if (msg.reward.streakSticker) setTimeout(() => window.dispatchEvent(new CustomEvent('gq:sticker', { detail: { id: msg.reward.streakSticker, isNew: true, streak: msg.reward.streak } })), 3200);
+      }
       // Fin de partie : un autocollant pour l'album.
       if (msg.t === 'joined') youId = msg.you;
       if (msg.t === 'finished') {
@@ -193,6 +198,9 @@ export function App() {
     me, auth, refreshMe, setMe,
     signIn: (token: string, m: Me) => {
       saveAuth(token); setAuth(token); setMe(m); void syncAlbum(token, m.album);
+      // Arrivé par un lien d'invitation : on prévient le serveur, qui offre le collector au parrain.
+      const ref = takeRef();
+      if (ref && ref !== m.id) void api('/api/referral', { body: { ref }, token });
       setNameState(m.pseudo); try { localStorage.setItem('gq.name', m.pseudo); } catch {}
     },
     signOut: () => {

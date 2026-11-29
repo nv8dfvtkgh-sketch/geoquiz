@@ -1,5 +1,8 @@
 // Compte joueur : inscription / connexion, profil (niveau, badges, progression), classement,
 // et carte des gains en fin de partie.
+import { openWhatsApp } from '../geo';
+import { loadAlbum } from '../album';
+import { REFERRAL_COLLECTOR } from '../../shared/stickers';
 import { loadPending } from '../guest';
 import { GuestPerks } from './Gate';
 import { Avatar, AvatarDresser } from './Collect';
@@ -356,6 +359,7 @@ export function Profile() {
       <LevelBar level={me.level} levelXp={me.levelXp} levelNeed={me.levelNeed} title={me.title} />
       <button type="button" className="btn ghost dress-btn" onClick={() => setDress(!dress)}>👕 {t('look.title')}</button>
       {dress && <AvatarDresser />}
+      <InviteCard />
       <div className="profile-stats">
         <div><strong>{me.xp}</strong><span>{t('profile.xp')}</span></div>
         <div><strong>{me.games}</strong><span>{t('profile.games')}</span></div>
@@ -553,5 +557,30 @@ export function RewardCard() {
         </ul>
       )}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ parrainage
+/** « Invite tes amis » : lien personnel ; le collector Parrain arrive quand un ami crée son compte. */
+function InviteCard() {
+  const { t, me } = useApp();
+  const [copied, setCopied] = useState(false);
+  if (!me) return null;
+  const url = `${location.origin}/?ref=${encodeURIComponent(me.id)}`;
+  const text = t('invite.shareText', { name: me.pseudo });
+  const have = !!loadAlbum()[REFERRAL_COLLECTOR];
+  const copy = async () => { try { await navigator.clipboard.writeText(`${text}\n${url}`); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* refusé */ } };
+  return (
+    <section className="invite-card">
+      <span className={`sticker mini collector gold ${have ? '' : 'locked'}`} aria-hidden="true">🤝</span>
+      <div>
+        <strong>{t('invite.title')}</strong>
+        <p className="small">{have ? t('invite.done', { n: me.referrals ?? 1 }) : t('invite.text')}</p>
+        <div className="row-actions">
+          <button type="button" className="btn wa" onClick={() => openWhatsApp(`${text}\n${url}`)}>WhatsApp</button>
+          <button type="button" className="btn ghost" onClick={copy}>{copied ? t('lobby.copied') : t('lobby.copy')}</button>
+        </div>
+      </div>
+    </section>
   );
 }

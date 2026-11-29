@@ -294,6 +294,7 @@ export interface CatStats {
 }
 /** Ce que le joueur voit de son propre compte. */
 export interface Me {
+  referrals?: number;
   id: string; pseudo: string; age: AgeGroup; email?: string; country?: string; avatar: string; optin: boolean; createdAt: number;
   xp: number; level: number; levelXp: number; levelNeed: number; title: number;
   games: number; correct: number; answered: number; wins: number; cats: Record<string, CatStats>;
@@ -311,4 +312,6 @@ export interface Me {
 export interface Reward {
   xp: number; total: number; level: number; levelUp: boolean; levelXp: number; levelNeed: number; title: number;
   badges: string[]; best?: number; unlocked?: 'medium' | 'hard';
+  /** Autocollant rare offert pour 7 jours d'affilée (et la série atteinte). */
+  streakSticker?: string; streak?: number;
 }

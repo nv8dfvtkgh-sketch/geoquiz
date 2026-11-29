@@ -113,9 +113,14 @@ export const STICKERS: Sticker[] = ALBUM.flatMap((p) => p.stickers);
 // Un collector par défi de la semaine : il ne se gagne que pendant la semaine du défi, en
 // réussissant au moins la moitié des questions. Il ne sort jamais au hasard, ne s'offre pas
 // et ne se retrouve plus ensuite. Dessin sans logo ni visuel officiel (seulement des emojis).
-export interface Collector extends Sticker { event: string; from: string; to: string; theme: string }
+export interface Collector extends Sticker { event: string; from: string; to: string; theme: string; /** collector permanent (parrainage…) */ special?: boolean }
+export const REFERRAL_COLLECTOR = 'col-parrain';
 export const COLLECTOR_MIN = 0.5;
 export const COLLECTORS: Collector[] = [
+  {
+    id: 'col-parrain', e: '🤝', theme: 'gold', event: 'referral', from: '2026-11-29', to: '2099-12-31', special: true,
+    n: { fr: 'Collector Parrain · Ami invité', en: 'Sponsor collector · Friend invited', es: 'Coleccionable Padrino · Amigo invitado', ar: 'إصدار خاص الراعي · صديق مدعو' },
+  },
   {
     id: 'col-gta-2026', e: '🌴', theme: 'sunset', event: 'month-gta-2026', from: '2026-11-19', to: '2026-12-20',
     n: { fr: 'Collector GTA · Los Santos', en: 'GTA collector · Los Santos', es: 'Coleccionable GTA · Los Santos', ar: 'إصدار خاص GTA · لوس سانتوس' },

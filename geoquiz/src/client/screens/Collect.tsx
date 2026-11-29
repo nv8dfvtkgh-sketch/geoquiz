@@ -90,10 +90,10 @@ export function AvatarDresser() {
 /** Petite carte en bas de l'écran quand on gagne un autocollant. */
 export function StickerToast() {
   const { t, lang, go } = useApp();
-  const [st, setSt] = useState<{ id: string; isNew: boolean; k: number; locked?: boolean; pending?: number } | null>(null);
+  const [st, setSt] = useState<{ id: string; isNew: boolean; k: number; locked?: boolean; pending?: number; streak?: number } | null>(null);
   useEffect(() => {
     const on = (ev: Event) => {
-      const d = (ev as CustomEvent).detail as { id: string; isNew: boolean; locked?: boolean; pending?: number };
+      const d = (ev as CustomEvent).detail as { id: string; isNew: boolean; locked?: boolean; pending?: number; streak?: number };
       setSt({ ...d, k: Date.now() });
     };
     window.addEventListener('gq:sticker', on);
@@ -119,7 +119,7 @@ export function StickerToast() {
     <div className={`sticker-toast ${x.theme ? 'col' : ''}`} role="status" key={st.k}>
       <span className={`sticker mini ${x.rare ? 'rare' : ''} ${x.theme ? `collector ${x.theme}` : ''}`} aria-hidden="true">{x.e}</span>
       <span className="sticker-toast-text">
-        <strong>{x.theme ? t('col.new') : st.isNew ? t('album.new') : t('album.double')}</strong>
+        <strong>{st.streak ? t('album.streak', { n: st.streak }) : x.theme ? t('col.new') : st.isNew ? t('album.new') : t('album.double')}</strong>
         <small dir="auto">{x.n[lang]}</small>
       </span>
       <button type="button" className="text-btn" onClick={() => { setSt(null); go('album'); }}>{t('album.open')}</button>
@@ -251,8 +251,8 @@ function Collectors({ album }: { album: Album }) {
               <span className={`sticker collector ${c.theme}`} aria-hidden="true">{st === 'have' ? c.e : '?'}</span>
               <span className="col-text">
                 <strong dir="auto">{c.n[lang]}</strong>
-                <small>{c.from === c.to ? t('col.day', { day: day(c.from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }) : t('col.week', { from: day(c.from, { day: 'numeric' }), to: day(c.to, { day: 'numeric', month: 'long', year: 'numeric' }) })}</small>
-                <em>{st === 'have' ? t('col.owned') : st === 'open' ? t('col.how', { until: day(c.to, { weekday: 'long', day: 'numeric', month: 'long' }) }) : t('col.missed')}</em>
+                <small>{c.special ? t(`col.special.${c.event}`) : c.from === c.to ? t('col.day', { day: day(c.from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }) : t('col.week', { from: day(c.from, { day: 'numeric' }), to: day(c.to, { day: 'numeric', month: 'long', year: 'numeric' }) })}</small>
+                <em>{st === 'have' ? t('col.owned') : c.special ? t(`col.specialHow.${c.event}`) : st === 'open' ? t('col.how', { until: day(c.to, { weekday: 'long', day: 'numeric', month: 'long' }) }) : t('col.missed')}</em>
               </span>
             </li>
           );

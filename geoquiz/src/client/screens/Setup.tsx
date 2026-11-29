@@ -59,6 +59,7 @@ export function Setup() {
     createGame({ kind, settings: cfg, hostPlays: kind === 'room' ? hostPlays : true, reviewToken: review ? auth ?? '' : undefined }, name, lang).then(fail);
   };
   const quick = () => {
+    if (!me) { askAccount('quick'); return; }
     setSettings(cfg);
     net.open('quick');
     net.send({ t: 'quick', settings: cfg });

@@ -5,7 +5,7 @@
 import type { KV } from './quizzes';
 import { gmCalendar, prevSeason } from './gm';
 import { GM_DIVISIONS, GM_LIVE, gmDivisionsFor, gmSemiSpots, type GmDivision, type GmStage } from '../shared/gm';
-import { COLLECTOR_IDS, isUnlocked, LOOK_BY_ID, STICKER_IDS, type Look } from '../shared/stickers';
+import { COLLECTOR_IDS, isUnlocked, LOOK_BY_ID, REFERRAL_COLLECTOR, STICKER_IDS, STICKERS, type Look } from '../shared/stickers';
 
 // ------------------------------------------------------------------ types
 import { AVATARS, BADGES, UNLOCK_AT, type AgeGroup, type CatStats, type ChallengeEntry, type ChallengeView, type Me, type Reward, type Settings } from '../shared/protocol';
@@ -102,6 +102,7 @@ interface Account {
   classes?: string[];
   /** Album d'autocollants (id → nombre) et tenue de l'avatar. */
   album?: Record<string, number>;
+  referredBy?: string; referrals?: number;
   look?: Look;
 }
 
@@ -395,7 +396,7 @@ export class AccountService {
       hasPassword: !!a.pass, linked: Object.keys(a.oauth ?? {}),
       reviewDue: this.dueItems(a).length,
       league: { div: a.league?.div ?? 0, last: a.league?.last },
-      album: a.album ?? {}, look: a.look,
+      album: a.album ?? {}, look: a.look, referrals: a.referrals ?? 0,
     };
   }
 
@@ -584,11 +585,20 @@ export class AccountService {
     }
     // Jours d'affilée.
     const today = dayOf(this.now());
+    let streakSticker: string | undefined;
     if (a.days.last !== today) {
       const yesterday = dayOf(this.now() - 86400000);
       a.days.streak = a.days.last === yesterday ? a.days.streak + 1 : 1;
       a.days.best = Math.max(a.days.best, a.days.streak);
       a.days.last = today;
+      // Récompense de série : un autocollant rare tous les 7 jours d'affilée (un qu'on n'a pas encore, si possible).
+      if (a.days.streak % 7 === 0) {
+        a.album ??= {};
+        const rares = STICKERS.filter((x) => x.rare && !COLLECTOR_IDS.has(x.id));
+        const pool = rares.filter((x) => !a.album![x.id]);
+        const pick = (pool.length ? pool : rares)[Math.floor(Math.random() * (pool.length || rares.length))];
+        if (pick) { a.album[pick.id] = Math.min(99, (a.album[pick.id] ?? 0) + 1); streakSticker = pick.id; }
+      }
     }
     if (r.lang && !a.langs.includes(r.lang)) a.langs = [...a.langs, r.lang].slice(0, 8);
     this.updateReview(a, r.items);
@@ -639,7 +649,7 @@ export class AccountService {
     await this.bump('games', 1, r.category);
 
     const lv = levelOf(a.xp);
-    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked };
+    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked, streakSticker, streak: a.days.streak };
   }
 
   /** Classement du défi du jour : bonnes réponses, puis le plus rapide. */
@@ -892,6 +902,24 @@ export class AccountService {
 
   // ---------------------------------------------------------------- avis des joueurs
   /** Avis envoyé depuis le site (après quelques parties, ou par le lien « Donner mon avis »). */
+  // ---------------------------------------------------------------- parrainage
+  /** Un ami invité vient de créer son compte : le parrain reçoit le collector « Parrain ». */
+  async referral(a: Account | null, b: any) {
+    if (!a) throw new AccountError('auth.required');
+    const ref = String(b?.ref ?? '').slice(0, 40);
+    if (!ref || ref === a.id || a.referredBy) return { ok: false };
+    if (this.now() - a.createdAt > 48 * 3600_000) return { ok: false }; // seulement juste après l'inscription
+    const host = await this.get(ref);
+    if (!host) return { ok: false };
+    a.referredBy = host.id;
+    await this.save(a);
+    host.referrals = (host.referrals ?? 0) + 1;
+    host.album ??= {};
+    host.album[REFERRAL_COLLECTOR] = 1;
+    await this.save(host);
+    return { ok: true, pseudo: host.pseudo };
+  }
+
   // ---------------------------------------------------------------- album d'autocollants
   /**
    * Opérations sur l'album. Connecté : l'album du compte fait foi. Invité : l'album vit sur
@@ -1250,6 +1278,7 @@ export async function accountRoute(
     }
     if (path === '/api/daily' && method === 'GET') return { status: 200, json: await svc.daily(bearer || null) };
     if (path === '/api/gm' && method === 'GET') return { status: 200, json: await svc.gmView(bearer || null, query.get('div') ?? undefined) };
+    if (path === '/api/referral' && method === 'POST') return { status: 200, json: await svc.referral(bearer ? await svc.byToken(bearer) : null, await body()) };
     if (path === '/api/album' && method === 'POST') return { status: 200, json: await svc.album(bearer ? await svc.byToken(bearer) : null, await body()) };
     if (path.startsWith('/api/account')) {
       const a = await svc.byToken(bearer);

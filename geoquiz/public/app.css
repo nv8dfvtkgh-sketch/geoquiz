@@ -2194,3 +2194,13 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .lock-more summary { cursor: pointer; color: var(--accent, #0071E3); font-weight: 600; text-align: center; list-style-position: inside; }
 .quick > .lock-badge { position: absolute; }
 .sticker-toast.locked { flex-wrap: wrap; } .sticker-toast.locked .sticker-toast-text { flex: 1 1 180px; }
+.sticker.collector.gold { background: linear-gradient(160deg, #FDE68A, #F59E0B 55%, #B45309); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #F59E0B, 0 4px 14px #B4530966; }
+.invite-card { display: flex; gap: 14px; align-items: flex-start; background: var(--card, #fff); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.invite-card p { margin: 4px 0 10px; color: var(--ink-2); }
+.bac-hist { background: var(--card, #fff); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.bac-hist h2 { margin: 0; font-size: 1.05rem; }
+.bac-hist ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.bac-hist li { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 8px; align-items: center; }
+.bac-hist-l { font-weight: 800; text-align: center; background: var(--fill); border-radius: 8px; }
+.bac-hist-p { font-weight: 700; color: #16A34A; font-size: .85rem; }
+.bac-hist-p.zero { color: var(--ink-2); }
