@@ -1627,5 +1627,7 @@
   "home.hello": "Hi {name} 👋",
   "home.helloSub": "Level {level} · {xp} XP this week",
   "profile.allGames": "See all games ({n})",
-  "profile.lessGames": "Show less"
+  "profile.lessGames": "Show less",
+  "today.weekSub": "Until {date} · collector to win",
+  "today.monthSub": "Until {date} · collector to win"
 }

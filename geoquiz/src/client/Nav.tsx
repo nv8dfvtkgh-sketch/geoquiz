@@ -86,23 +86,23 @@ export function TodayScreen() {
       <div className="home-head"><h1>{t('nav.today')}</h1><p className="muted">{t('today.hint')}</p></div>
       <HomeworkCard />
       {theme && (
-        <button type="button" className="event-card" onClick={() => openGame('daily')}>
+        <button type="button" className="event-card ev-daily" onClick={() => openGame('daily')}>
           <span className="event-emoji" aria-hidden="true">{theme.emoji}</span>
           <span><strong>{t('cat.daily')} · {theme.names[lang]}</strong><small>{t('daily.themeHint')}</small></span>
           <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}
       {week && (
-        <button type="button" className="event-card" onClick={() => openGame('week')}>
+        <button type="button" className="event-card ev-week" onClick={() => openGame('week')}>
           <span className="event-emoji" aria-hidden="true">{week.emoji}</span>
-          <span><strong>{week.names[lang]}</strong><small>{t('event.until', { date: new Date(week.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
+          <span><strong>{week.names[lang]}</strong><small>{t('today.weekSub', { date: new Date(week.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
           <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}
       {month && (
-        <button type="button" className="event-card" onClick={() => openGame('month')}>
+        <button type="button" className="event-card ev-month" onClick={() => openGame('month')}>
           <span className="event-emoji" aria-hidden="true">{month.emoji}</span>
-          <span><strong>{month.names[lang]}</strong><small>{t('event.until', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
+          <span><strong>{month.names[lang]}</strong><small>{t('today.monthSub', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</small></span>
           <span aria-hidden="true">{me ? '›' : '🔒'}</span>
         </button>
       )}

@@ -1623,3 +1623,11 @@ test('Événements en direct : rugby, Coupe Davis, F1 ; quiz jouables', async ()
     assert.equal(qs.length, 10, cat);
   }
 });
+
+test('un drapeau émoji ne souffle jamais la réponse', async () => {
+  const { flagGivesAway } = await import('../src/server/categories');
+  const n = (fr: string) => ({ fr, en: fr, es: fr, ar: fr });
+  assert.equal(flagGivesAway('🇮🇹', [n("l'Italie"), n('la France')]), true);
+  assert.equal(flagGivesAway('🇬🇧', [n('la Grande-Bretagne'), n('la Belgique')]), true);
+  assert.equal(flagGivesAway('🇫🇷', [n('10'), n('9')]), false);
+});

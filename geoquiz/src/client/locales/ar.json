@@ -1627,5 +1627,7 @@
   "home.hello": "مرحبًا {name} 👋",
   "home.helloSub": "المستوى {level} · {xp} نقطة هذا الأسبوع",
   "profile.allGames": "عرض كل الألعاب ({n})",
-  "profile.lessGames": "عرض أقل"
+  "profile.lessGames": "عرض أقل",
+  "today.weekSub": "حتى {date} · ملصق نادر للفوز",
+  "today.monthSub": "حتى {date} · ملصق نادر للفوز"
 }

@@ -9,6 +9,7 @@ import { markDailyDone } from '../dailyLock';
 import { RoadSign } from '../RoadSign';
 import { Jersey, MysteryFlag, OrderBoard, RaceTrack, SoundClip } from '../GameExtras';
 import { autoRead, hasVoice, speak, stopSpeaking } from '../speech';
+import { burst } from '../fx';
 import { FlagImg, Hearts, Leaderboard, TeamBars, TeamChip } from './common';
 import { ChestCard, ChestNews, ReactionBar, ReactionLayer, WagerPanel } from '../Party';
 
@@ -248,8 +249,11 @@ function Progress({ q }: { q: QuestionMsg }) {
 
 function Options({ q, chosen, correctId, wrongId, onPick, hidden }: { q: QuestionMsg; chosen?: string; correctId?: string; wrongId?: string; onPick?: (v: string) => void; hidden?: string[] }) {
   const flags = q.options!.some((o) => o.flag);
+  const box = useRef<HTMLDivElement>(null);
+  // Bonne réponse de ma part : la case « saute » et des étoiles jaillissent.
+  useEffect(() => { if (correctId && chosen === correctId) burst(box.current?.querySelector('.opt.good')); }, [correctId, chosen]);
   return (
-    <div className={`options ${flags ? 'flags' : ''}`}>
+    <div ref={box} className={`options ${flags ? 'flags' : ''}`}>
       {q.options!.map((o, i) => {
         const cls = o.id === correctId ? 'good' : o.id === wrongId ? 'bad' : o.id === chosen ? 'chosen' : '';
         // 50/50 : les réponses retirées restent à leur place, barrées.

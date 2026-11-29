@@ -1002,6 +1002,7 @@ export class Room {
     const cached = r.msgByLang[lang];
     if (cached) return { ...cached, remaining };
     const q = r.q;
+    const noHelp = this.settings.difficulty === 'hard';
     const msg: QuestionMsg = {
       index: this.qIndex,
       total: this.questions.length,
@@ -1016,11 +1017,12 @@ export class Room {
       clues: q.clues?.map((c) => localize(c, lang)),
       kit: q.kit,
       flag: q.flagIso ? r.flagTokens[q.flagIso] : undefined,
-      aid: q.aidIso || q.aidRegion ? { flag: q.aidIso ? r.flagTokens[q.aidIso] : undefined, region: q.aidRegion } : undefined,
+      // Niveau difficile : aucune aide visuelle (ni émoji, ni drapeau, ni région).
+      aid: !noHelp && (q.aidIso || q.aidRegion) ? { flag: q.aidIso ? r.flagTokens[q.aidIso] : undefined, region: q.aidRegion } : undefined,
       map: q.map,
       highlight: q.highlight,
       shape: q.shape,
-      emoji: q.emoji,
+      emoji: noHelp ? undefined : q.emoji,
       sign: q.sign,
       options: q.options?.map((o) => ({ id: o.id, label: o.label ? localize(o.label, lang) : undefined, flag: o.flagIso ? r.flagTokens[o.flagIso] : undefined })),
       attempts: q.attempts,

@@ -729,10 +729,37 @@ function packCat(id: string, packs: string[]): Category {
       const { options, correct } = optionsFrom('a0', ids.slice(1), rnd, (x) => ({ label: q.a[Number(x.slice(1))] }));
       return {
         category: id, kind: 'mcq', target, promptKey: `cat.${id}`, promptName: q.q, answer: q.a[0],
-        emoji: q.emoji, sign: q.sign, options, revealOption: correct, attempts: 1, check: (v) => v === correct,
+        emoji: q.emoji && !flagGivesAway(q.emoji, q.a) ? q.emoji : undefined, sign: q.sign, options, revealOption: correct, attempts: 1, check: (v) => v === correct,
       };
     },
   };
+}
+
+/** Un drapeau en émoji à côté de la question ne doit pas souffler la réponse
+ *  (ex. 🇮🇹 sur « Qui a gagné la Coupe Davis 2024 ? »). On le retire dès que le pays du
+ *  drapeau est nommé dans l'une des réponses proposées. */
+const flagHint = new Map<string, boolean>();
+const FLAG_ALIASES: Record<string, string[]> = {
+  GB: ['grande bretagne', 'great britain', 'gran bretana', 'angleterre', 'england', 'inglaterra', 'ecosse', 'scotland', 'galles', 'wales'],
+  CZ: ['tcheque', 'czech', 'checa', 'tchecoslovaquie'],
+  US: ['etats unis', 'usa', 'united states', 'estados unidos'],
+};
+export function flagGivesAway(emoji: string, answers: Names[]): boolean {
+  const key = emoji + '|' + answers.map((a) => a.fr).join('|');
+  const hit = flagHint.get(key);
+  if (hit !== undefined) return hit;
+  const isos = [...emoji.matchAll(/([\u{1F1E6}-\u{1F1FF}])([\u{1F1E6}-\u{1F1FF}])/gu)].map((m) => String.fromCharCode(m[1].codePointAt(0)! - 0x1F1E6 + 65, m[2].codePointAt(0)! - 0x1F1E6 + 65));
+  if (emoji.includes('\u{1F3F4}')) isos.push('GB');
+  let out = false;
+  for (const iso of isos) {
+    const c = countries[iso];
+    if (!c) continue;
+    const names = (['fr', 'en', 'es'] as const).map((l) => normalize(c.names[l])).filter((n) => n.length > 2);
+    names.push(...(FLAG_ALIASES[iso] ?? []));
+    if (answers.some((a) => (['fr', 'en', 'es'] as const).some((l) => { const v = ' ' + normalize(a[l] ?? '') + ' '; return names.some((n) => v.includes(' ' + n + ' ') || v.includes(' ' + n)); }))) { out = true; break; }
+  }
+  flagHint.set(key, out);
+  return out;
 }
 const packCats = Object.entries(PACK_GAMES).map(([id, packs]) => packCat(id, packs));
 /** Questions d'un pack à ne pas poser quand l'un des joueurs joue dans une de ces langues. */

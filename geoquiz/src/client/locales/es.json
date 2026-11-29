@@ -1627,5 +1627,7 @@
   "home.hello": "¡Hola, {name}! 👋",
   "home.helloSub": "Nivel {level} · {xp} XP esta semana",
   "profile.allGames": "Ver todos los juegos ({n})",
-  "profile.lessGames": "Mostrar menos"
+  "profile.lessGames": "Mostrar menos",
+  "today.weekSub": "Hasta el {date} · coleccionable en juego",
+  "today.monthSub": "Hasta el {date} · coleccionable en juego"
 }
