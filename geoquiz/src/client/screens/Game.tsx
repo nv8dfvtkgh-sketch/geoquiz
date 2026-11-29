@@ -50,7 +50,8 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
           {q.aid.region && <span className="q-aid-region"><span aria-hidden="true">🌍</span> {t(`zone.s.${q.aid.region}`)}</span>}
         </div>
       )}
-      {q.image && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
+      {q.image && q.imageFx && <div className={`brand-frame fx-${q.imageFx}`} key={q.image}><img className="brand-logo" src={`/api/img/${q.image}`} alt="" draggable={false} /></div>}
+      {q.image && !q.imageFx && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
       {q.shape && <Shape shape={q.shape} small={q.kind === 'map'} />}
       {q.clues && <Clues q={q} open={open} />}
     </div>

@@ -13,7 +13,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, brandQuestions, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -40,6 +40,8 @@ export const config: {
   loadReview: (accountToken: string) => Promise<{ c: string; t: string; z: string }[]>;
   /** Calendrier de l'Avent : questions modifiées depuis l'administration (null : banque d'origine). */
   loadAdvent: (day: number) => Promise<{ tier: number; q: Names; a: Names[]; e?: string }[] | null>;
+  /** Marques du monde : logos ajoutés par l'administration. */
+  loadLogos: () => Promise<{ id: string; name: { fr: string; en: string; es: string }; cat: string }[]>;
   /** Copie durable des médias trouvés sur Wikimedia (photos, sons), par jeu. */
   loadMedia: (group: string) => Promise<MediaSnapshot | null>;
   saveMedia: (group: string, snap: MediaSnapshot) => Promise<void>;
@@ -47,7 +49,7 @@ export const config: {
   gmResult: (live: { season: string; div: GmDivision; stage: GmStage }, ranking: { token: string; name: string; score: number }[]) => Promise<void>;
 } = {
   gmResult: async () => {},
-  loadReview: async () => [], loadAdvent: async () => null, loadMedia: async () => null, saveMedia: async () => {},
+  loadReview: async () => [], loadAdvent: async () => null, loadLogos: async () => [], loadMedia: async () => null, saveMedia: async () => {},
   maxPlayers: 50, loadQuiz: async () => null, recordGame: async () => null,
   createChallenge: async () => null, loadChallenge: async () => null, addChallengeResult: async () => null,
 };
@@ -72,7 +74,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent';
+export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -287,6 +289,7 @@ export class Room {
   reviewToken?: string;
   reviewItems?: { c: string; t: string; z: string }[];
   adventLoaded?: number;
+  logoList?: { id: string; name: { fr: string; en: string; es: string }; cat: string }[];
   /** Devoir de classe joué (« CODE:id ») et tournoi du vendredi. */
   assignment?: string;
   tournament?: boolean;
@@ -676,6 +679,13 @@ export class Room {
       });
       return;
     }
+    if (this.settings.category === 'brands' && !this.logoList) {
+      config.loadLogos().then((l) => {
+        if (l.length < 4) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'brands.empty' });
+        this.logoList = l; this.start();
+      }).catch(() => this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'brands.empty' }));
+      return;
+    }
     if (this.settings.category === 'custom' && !this.quizContent) {
       config.loadQuiz(this.settings.quiz!, this.quizToken).then((c) => {
         if (c) { this.quizContent = c; this.start(); }
@@ -693,6 +703,7 @@ export class Room {
     this.retrying = !!retry;
     this.questions = retry ? retry
       : this.quizContent ? customQuestions(this.settings.quiz!, this.quizContent, Math.random)
+      : this.logoList ? brandQuestions(this.logoList, this.settings, Math.random)
       : this.challengeItems ? this.challengeQuestions()
       : this.reviewItems ? this.reviewQuestions() : drawQuestions(this.settings, Math.random, this.avoid, [...new Set([...this.members.values()].map((m) => m.lang))], this.hasKid());
     // Une revanche ne repose pas les mêmes questions.
@@ -1027,6 +1038,7 @@ export class Room {
       promptKey: q.promptKey,
       params: { ...(q.extraParams ?? {}), ...(q.promptName ? { name: localize(q.promptName, lang) } : {}) },
       image: q.imageRef && !q.imageRef.startsWith('wiki:snd:') ? r.flagTokens[q.imageRef] : undefined,
+      imageFx: q.imageFx,
       sound: q.imageRef?.startsWith('wiki:snd:') ? r.flagTokens[q.imageRef] : undefined,
       clues: q.clues?.map((c) => localize(c, lang)),
       kit: q.kit,

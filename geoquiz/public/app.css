@@ -2547,3 +2547,16 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .adv-orb-e { font-size: 26px; }
 .adv-orb .btn.primary { min-height: 42px; }
 .adv-orb .muted.small { margin: 0; font-size: .72rem; }
+.tile-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; box-sizing: border-box; }
+.brand-frame { align-self: center; margin-inline: auto; width: min(260px, 70vw); aspect-ratio: 4 / 3; max-height: 200px; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.08); display: grid; place-items: center; }
+.brand-frame .brand-logo { width: 82%; height: 82%; object-fit: contain; }
+.brand-frame.fx-zoom .brand-logo { animation: brand-zoom 9s cubic-bezier(.3,.1,.3,1) both; transform-origin: 38% 42%; }
+@keyframes brand-zoom { from { transform: scale(4.5); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .brand-frame.fx-zoom .brand-logo { animation-duration: 1ms; } }
+.logo-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.logo-admin-card { background: var(--paper-2); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.logo-admin-card img { width: 100%; height: 90px; object-fit: contain; background: #fff; border-radius: 10px; }
+.logo-admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; align-items: end; }
+.logo-admin-form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.logo-admin-form input, .logo-admin-form select, .logo-admin-card input, .logo-admin-card select { font: inherit; padding: 6px 8px; border: 1px solid var(--line, #ccd); border-radius: 8px; background: var(--paper-2); color: var(--ink); min-width: 0; }
+.logo-admin-card .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }

@@ -1,4 +1,6 @@
 // « Crée ton quiz » : mes quiz, éditeur, fiche d'un quiz à jouer, et espace de validation (admin).
+import { loadBrands } from '../brands';
+const loadBrandsFresh = () => loadBrands(true);
 import { setAdventDemo } from './Advent';
 import { Fragment, useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type RoomKind, type Settings } from '../../shared/protocol';
@@ -433,7 +435,7 @@ export function Admin() {
   const [list, setList] = useState<any[] | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
-  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats' | 'advent'>('stats');
+  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats' | 'advent' | 'logos'>('stats');
   const [open, setOpen] = useState<any>(null);
   const [imgs, setImgs] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
@@ -532,19 +534,20 @@ export function Admin() {
     <div className="seg admin-tabs">
       <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}>📊 {t('admin.tabStats')}</button>
       <button type="button" aria-pressed={tab === 'advent'} onClick={() => setTab('advent')}>🎄 {t('adv.title')}</button>
+      <button type="button" aria-pressed={tab === 'logos'} onClick={() => setTab('logos')}>🏷️ {t('admin.tabLogos')}</button>
       <button type="button" aria-pressed={tab === 'quizzes'} onClick={() => setTab('quizzes')}>{t('admin.tabQuizzes')}</button>
       <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>{t('admin.tabPlayers')}</button>
       <button type="button" aria-pressed={tab === 'feedback'} onClick={() => setTab('feedback')}>{t('admin.tabFeedback')}</button>
       <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>{t('admin.tabReports')}</button>
     </div>
   );
-  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats' || tab === 'advent') {
+  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats' || tab === 'advent' || tab === 'logos') {
     return (
       <div className="quizzes panel">
         <BackLink onClick={() => { history.replaceState(null, '', '/'); go('home'); }} label={t('setup.backHome')} />
         <h1>{t('admin.title')}</h1>
         {tabs}
-        {tab === 'advent' ? <AdventAdmin pwd={pwd} /> : tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
+        {tab === 'logos' ? <LogosAdmin pwd={pwd} /> : tab === 'advent' ? <AdventAdmin pwd={pwd} /> : tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
       </div>
     );
   }
@@ -925,6 +928,111 @@ function GameQuestions({ game, auth }: { game: string; auth: Record<string, stri
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+/** Logo : garde la transparence (PNG, 400 px max) ; JPEG sur fond blanc si trop lourd. Les SVG passent aussi par le canvas. */
+async function shrinkLogo(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const w0 = img.naturalWidth || 400, h0 = img.naturalHeight || 400;
+    for (const [side, type, q] of [[400, 'image/png', 1], [320, 'image/png', 1], [400, 'image/webp', 0.9], [400, 'image/jpeg', 0.85], [300, 'image/jpeg', 0.75]] as const) {
+      const k = Math.min(side / Math.max(w0, h0), file.type === 'image/svg+xml' ? 99 : 1);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k));
+      c.height = Math.max(1, Math.round(h0 * k));
+      const ctx = c.getContext('2d')!;
+      if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL(type, q);
+      if (data.startsWith(`data:${type}`) && data.length - 23 <= MAX_B64) return data;
+    }
+    throw new Error('too big');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'];
+const LOGO_TILES = ['', 'sportcult', 'brands'];
+
+/** Image protégée par le mot de passe admin, chargée en blob. */
+function AdminImg({ src, pwd }: { src: string; pwd: string }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    let u = '';
+    fetch(src, { headers: { Authorization: `Bearer ${pwd}` } }).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) { u = URL.createObjectURL(b); setUrl(u); } });
+    return () => { if (u) URL.revokeObjectURL(u); };
+  }, [src]);
+  return url ? <img src={url} alt="" /> : <div className="loading" />;
+}
+
+/** Marques du monde : logos fournis par les marques (accords), utilisés par le jeu et comme icônes de case. */
+function LogosAdmin({ pwd }: { pwd: string }) {
+  const { t } = useApp();
+  const auth = { Authorization: `Bearer ${pwd}` };
+  const [list, setList] = useState<any[] | null>(null);
+  const [data, setData] = useState('');
+  const [form, setForm] = useState({ fr: '', en: '', es: '', cat: 'other', note: '', tile: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = () => api('/api/admin/logos', { headers: auth } as never).then((r) => setList(r.ok ? r.data : []));
+  useEffect(() => { load(); }, []);
+  const pickFile = async (f?: File) => {
+    setErr('');
+    if (!f) return;
+    try { setData(await shrinkLogo(f)); } catch { setErr(t('logo.err')); }
+    if (!form.fr) setForm((x) => ({ ...x, fr: f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ') }));
+  };
+  const add = async () => {
+    setBusy(true); setErr('');
+    const r = await api('/api/admin/logos', { method: 'POST', headers: auth, body: JSON.stringify({ data, name: { fr: form.fr, en: form.en, es: form.es }, cat: form.cat, note: form.note, tile: form.tile || null }) } as never);
+    setBusy(false);
+    if (!r.ok) return setErr(t('logo.err'));
+    setData(''); setForm({ fr: '', en: '', es: '', cat: form.cat, note: '', tile: '' });
+    loadBrandsFresh(); load();
+  };
+  const save = async (l: any) => {
+    const r = await api(`/api/admin/logos/${l.id}`, { method: 'PUT', headers: auth, body: JSON.stringify({ name: l.name, cat: l.cat, note: l.note ?? '', tile: l.tile || null }) } as never);
+    if (!r.ok) setErr(t('logo.err'));
+    loadBrandsFresh(); load();
+  };
+  const del = async (id: string) => { await api(`/api/admin/logos/${id}`, { method: 'DELETE', headers: auth } as never); loadBrandsFresh(); load(); };
+  const edit = (id: string, patch: any) => setList((xs) => xs!.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  if (!list) return <div className="loading" />;
+  return (
+    <div className="stack">
+      <p className="muted">{t('logo.hint')}</p>
+      <h3>{t('logo.add')}</h3>
+      <div className="logo-admin-form">
+        <label>{t('logo.file')}<input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => pickFile(e.target.files?.[0])} /></label>
+        {data && <img src={data} alt="" style={{ height: 70, objectFit: 'contain', background: '#fff', borderRadius: 10, padding: 4 }} />}
+        <label>{t('logo.name')} (FR)<input value={form.fr} maxLength={60} onChange={(e) => setForm({ ...form, fr: e.target.value })} /></label>
+        <label>{t('logo.name')} (EN)<input value={form.en} maxLength={60} placeholder={form.fr} onChange={(e) => setForm({ ...form, en: e.target.value })} /></label>
+        <label>{t('logo.name')} (ES)<input value={form.es} maxLength={60} placeholder={form.fr} onChange={(e) => setForm({ ...form, es: e.target.value })} /></label>
+        <label>{t('logo.cat')}<select value={form.cat} onChange={(e) => setForm({ ...form, cat: e.target.value })}>{LOGO_CATS.map((c) => <option key={c} value={c}>{t(`logo.c.${c}`)}</option>)}</select></label>
+        <label>{t('logo.note')}<input value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+        <label>{t('logo.tile')}<select value={form.tile} onChange={(e) => setForm({ ...form, tile: e.target.value })}>{LOGO_TILES.map((g) => <option key={g} value={g}>{g ? t(`cat.${g}`) : t('logo.tileNone')}</option>)}</select></label>
+        <button type="button" className="btn primary" disabled={!data || !form.fr.trim() || busy} onClick={add}>{t('logo.add')}</button>
+      </div>
+      {err && <p className="error">{err}</p>}
+      <h3>{t('logo.count', { n: list.length })}</h3>
+      <div className="logo-admin-grid">
+        {list.map((l) => (
+          <div key={l.id} className="logo-admin-card">
+            <AdminImg src={`/api/admin/logos/${l.id}/img`} pwd={pwd} />
+            <input value={l.name.fr} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, fr: e.target.value } })} aria-label={`${t('logo.name')} FR`} />
+            <input value={l.name.en} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, en: e.target.value } })} aria-label={`${t('logo.name')} EN`} />
+            <input value={l.name.es} maxLength={60} onChange={(e) => edit(l.id, { name: { ...l.name, es: e.target.value } })} aria-label={`${t('logo.name')} ES`} />
+            <select value={l.cat} onChange={(e) => edit(l.id, { cat: e.target.value })} aria-label={t('logo.cat')}>{LOGO_CATS.map((c) => <option key={c} value={c}>{t(`logo.c.${c}`)}</option>)}</select>
+            <input value={l.note ?? ''} maxLength={200} placeholder={t('logo.note')} onChange={(e) => edit(l.id, { note: e.target.value })} />
+            <select value={l.tile ?? ''} onChange={(e) => edit(l.id, { tile: e.target.value })} aria-label={t('logo.tile')}>{LOGO_TILES.map((g) => <option key={g} value={g}>{g ? `🖼️ ${t(`cat.${g}`)}` : `🖼️ ${t('logo.tileNone')}`}</option>)}</select>
+            <div className="row"><button type="button" className="btn primary" onClick={() => save(l)}>{t('logo.save')}</button><button type="button" className="text-btn danger" onClick={() => del(l.id)}>{t('logo.delete')}</button></div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

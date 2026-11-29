@@ -71,6 +71,7 @@ config.loadChallenge = (code) => accounts.challengeData(code);
 config.addChallengeResult = (code, e) => accounts.addChallengeResult(code, e);
 config.loadReview = (token) => accounts.reviewDue(token);
 config.loadAdvent = (day) => accounts.adventEditQuestions(day);
+config.loadLogos = () => quizzes.logos();
 config.gmResult = (live, ranking) => accounts.gmLive(live, ranking);
 // Copie des médias Wikimedia trouvés (photos, sons) : la partie démarre même si Wikimedia ne répond plus.
 config.loadMedia = async (group) => { try { return JSON.parse(fs.readFileSync(path.join(STORE, `media-${group.replace(/\W/g, '')}.json`), 'utf8')); } catch { return null; } };
@@ -219,7 +220,7 @@ const server = http.createServer(async (req, res) => {
       if (r) return send(res, r.status, r.text ?? JSON.stringify(r.json ?? {}), r.type ?? 'application/json');
       return send(res, 404, '{}');
     }
-    if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/')) {
+    if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p.startsWith('/api/brand-logo/')) {
       const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const r = await quizRoute(quizzes, req.method ?? 'GET', p, url.searchParams,
         async () => JSON.parse(await readBody(req, 12_000_000)), ADMIN_PASSWORD ? safeEqual(auth, ADMIN_PASSWORD) : null);
@@ -241,6 +242,10 @@ const server = http.createServer(async (req, res) => {
       if (iso?.startsWith('wiki:')) {
         const r = await fetchPhoto(iso.slice(5), undefined, url.searchParams.get('f') ?? '').catch(() => null);
         return r ? send(res, 200, Buffer.from(await r.arrayBuffer()), r.headers.get('content-type') ?? 'image/jpeg', 'private, max-age=3600') : send(res, 404, '');
+      }
+      if (iso?.startsWith('logo:')) {
+        const lg = await quizzes.logoImage(iso.slice(5));
+        return lg ? send(res, 200, Buffer.from(lg.b64, 'base64'), lg.type, 'private, max-age=3600') : send(res, 404, '');
       }
       if (iso?.startsWith('quiz:')) {
         const [, qid, img] = iso.split(':');

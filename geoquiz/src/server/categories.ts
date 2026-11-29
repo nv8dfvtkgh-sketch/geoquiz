@@ -33,6 +33,7 @@ export interface InternalQuestion {
   credit?: string; // crédit de la photo, affiché avec la réponse
   sign?: string; // panneau du code de la route dessiné par le navigateur
   imageRef?: string; // photo d'un quiz créé : « quiz:<code>:<image> »
+  imageFx?: 'logo' | 'zoom'; // logo de marque ; « zoom » : d'abord en gros plan (niveau difficile)
   extraParams?: Record<string, string>; // paramètres identiques dans toutes les langues
   map?: MapSpec;
   highlight?: string;
@@ -1430,6 +1431,25 @@ export function customQuestions(id: string, quiz: { title: string; questions: { 
 }
 
 
+// ------------------------------------------------------------------ marques du monde (logos ajoutés par l'administration)
+const brandsCat: Category = { id: 'brands', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool() { return []; }, make() { throw new Error('brands'); } };
+export function brandQuestions(list: { id: string; name: { fr: string; en: string; es: string }; cat: string }[], s: { count: number; difficulty: Difficulty }, rnd: () => number): InternalQuestion[] {
+  const nm = (n: { fr: string; en: string; es: string }): Names => ({ fr: n.fr, en: n.en || n.fr, es: n.es || n.fr, ar: n.en || n.fr });
+  return shuffle(list, rnd).slice(0, s.count).map((l) => {
+    // Facile : pièges pris partout ; moyen et difficile : de préférence dans la même catégorie.
+    const same = list.filter((x) => x.id !== l.id && x.cat === l.cat);
+    const other = list.filter((x) => x.id !== l.id && x.cat !== l.cat);
+    const pool = s.difficulty === 'easy' ? shuffle([...other, ...same], rnd) : [...shuffle(same, rnd), ...shuffle(other, rnd)];
+    const opts = shuffle([l, ...pool.slice(0, 3)], rnd).map((x, k) => ({ id: `o${k}`, target: x.id, label: nm(x.name) }));
+    const correct = opts.find((o) => o.target === l.id)!.id;
+    return {
+      category: 'brands', kind: 'mcq', promptKey: 'q.brands', target: l.id, answer: nm(l.name), imageRef: `logo:${l.id}`,
+      imageFx: s.difficulty === 'hard' ? 'zoom' : 'logo',
+      options: opts, revealOption: correct, attempts: 1, check: (v: string) => v === correct,
+    } as InternalQuestion;
+  });
+}
+
 // ------------------------------------------------------------------ où suis-je ? (photo de paysage)
 /** Projection Natural Earth (degrés → coordonnées de la carte du monde). */
 export function fromLonLat(lonDeg: number, latDeg: number): [number, number] {
@@ -1611,7 +1631,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

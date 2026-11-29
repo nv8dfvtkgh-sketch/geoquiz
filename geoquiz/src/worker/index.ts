@@ -216,7 +216,7 @@ export default {
         // Quiz créés et espace d'administration : traités par le Durable Object des quiz.
         // Comptes joueurs, progression et classement : Durable Object des comptes.
         if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/advent' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) return accountsStub(env).fetch(request);
-        if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/')) return quizStub(env).fetch(request);
+        if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p.startsWith('/api/brand-logo/')) return quizStub(env).fetch(request);
         if (p === '/api/map/world') return json(worldJson, 200, 'public, max-age=86400');
         m = p.match(/^\/api\/map\/region\/([A-Z]{2})\/(groups|subs)$/);
         if (m) {
@@ -286,6 +286,7 @@ export class RoomDO {
     config.addChallengeResult = (code, e) => acct('challenge/result', { code, e });
     config.loadReview = async (token) => (await acct<{ c: string; t: string; z: string }[]>('review', { token })) ?? [];
     config.loadAdvent = async (day) => (await acct<any>('advent/questions', { day })) ?? null;
+    config.loadLogos = async () => (await quizCall<any[]>(this.env, 'logos', {})) ?? [];
     config.loadMedia = (group) => acct('media/get', { group });
     config.saveMedia = async (group, snap) => { await acct('media/put', { group, snap }); };
     config.gmResult = async (live, ranking) => { await acct('gm/live', { live, ranking }); };
@@ -331,6 +332,11 @@ export class RoomDO {
       if (iso.startsWith('wiki:')) {
         const r = await fetchPhoto(iso.slice(5), undefined, url.searchParams.get('f') ?? '').catch(() => null);
         return r ? new Response(r.body, { headers: { 'Content-Type': r.headers.get('content-type') ?? 'image/jpeg', 'Cache-Control': 'private, max-age=3600' } }) : new Response('', { status: 404 });
+      }
+      if (iso.startsWith('logo:')) {
+        const lg = await quizCall<{ type: string; b64: string }>(this.env, 'logo', { id: iso.slice(5) });
+        if (!lg) return new Response('', { status: 404 });
+        return new Response(Uint8Array.from(atob(lg.b64), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': lg.type, 'Cache-Control': 'private, max-age=3600' } });
       }
       if (iso.startsWith('quiz:')) {
         const [, id, imgId] = iso.split(':');
@@ -382,7 +388,7 @@ export class QuizDO {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     // Appels internes (salles, Worker) : jamais exposés au public, l'URL vient du Worker.
-    const internal = url.pathname.match(/^\/internal\/(check|content|image)$/);
+    const internal = url.pathname.match(/^\/internal\/(check|content|image|logos|logo)$/);
     if (internal && url.hostname === 'quiz') {
       const b = (await request.json()) as { id: string; token?: string; img?: string };
       if (internal[1] === 'check') {
@@ -393,6 +399,8 @@ export class QuizDO {
         const c = await this.svc.playable(b.id, b.token);
         return c ? json(c) : json({}, 404);
       }
+      if (internal[1] === 'logos') return json(await this.svc.logos());
+      if (internal[1] === 'logo') { const lg = await this.svc.logoImage(b.id); return lg ? json(lg) : json({}, 404); }
       const im = await this.svc.image(b.id, b.img ?? '');
       return im ? json(im) : json({}, 404);
     }

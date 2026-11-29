@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useBrands } from '../brands';
 import { AdventCard } from './Advent';
 import { adventVisible } from '../../shared/advent';
 import { FAMILIES, findGame, Icon, type GameDef } from '../games';
@@ -84,6 +85,7 @@ function Games() {
   const zoneLabel = !zone || zone.id === 'world' ? '' : zone.kind === 'regions' ? zone.names?.[lang] ?? '' : t(`zone.${zone.id.replace(':', '.')}`);
   // Jeux les plus joués cette semaine : une rangée en tête, et en premier dans chaque famille.
   const [popular, setPopular] = useState<string[]>([]);
+  const brands = useBrands();
   useEffect(() => { loadPopular().then(setPopular); }, []);
   const rank = (id: string) => { const i = popular.indexOf(id); return i < 0 ? 999 : i; };
   const families = FAMILIES.filter((f) => f.id !== 'today').map((f) => ({ ...f, games: f.games.map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.id) - rank(b.g.id) || a.i - b.i).map((x) => x.g) }));
@@ -94,7 +96,7 @@ function Games() {
 
   const tile = (g: GameDef, tint: string) => (
     <button type="button" key={g.id} className={`tile ${tint} ${g.soon ? 'soon' : ''}`} onClick={() => pick(g)} aria-disabled={g.soon || undefined} title={t(`game.${g.id}`)}>
-      <Icon name={g.icon} />
+      {brands?.tiles[g.id] ? <img className="tile-logo" src={`/api/brand-logo/${brands.tiles[g.id].id}`} alt="" /> : <Icon name={g.icon} />}
       <span className="tile-name">{t(`cat.${g.id}`)}</span>
       {g.soon && <span className="tile-soon">{t('home.soon')}</span>}
       {isFresh(g) && !g.soon && !starsOf(me, g.id)?.some(Boolean) && <span className="tile-dot" aria-label={t('home.new')} />}

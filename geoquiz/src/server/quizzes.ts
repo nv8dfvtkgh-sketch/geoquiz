@@ -69,6 +69,11 @@ export interface IncomingDraft {
 
 export class QuizError extends Error {}
 
+/** Logos de marques (jeu « Marques du monde ») : ajoutés par l'administrateur, avec l'accord des marques. */
+export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
+export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string }
+const LOGO_TILES = new Set(['sportcult', 'brands']);
+
 export class QuizService {
   constructor(private kv: KV) {}
 
@@ -189,6 +194,56 @@ export class QuizService {
     await this.kv.put(`quiz:${id}`, rec);
   }
 
+  // ------------------------------------------------------------ logos de marques
+  async logos(): Promise<LogoMeta[]> { return (await this.kv.get<LogoMeta[]>('logos:index')) ?? []; }
+  async logoImage(id: string): Promise<{ type: string; b64: string } | undefined> {
+    if (!/^[A-Za-z0-9]{10}$/.test(id)) return undefined;
+    return this.kv.get(`logo:${id}`);
+  }
+  private logoFields(b: any, old?: LogoMeta) {
+    const fr = clean(b?.name?.fr ?? old?.name.fr, 60);
+    if (!fr) throw new QuizError('logo.noName');
+    const cat = LOGO_CATS.includes(b?.cat) ? b.cat : old?.cat ?? 'other';
+    const tile = b?.tile === null || b?.tile === '' ? undefined : LOGO_TILES.has(b?.tile) ? b.tile : old?.tile;
+    return { name: { fr, en: clean(b?.name?.en, 60) || fr, es: clean(b?.name?.es, 60) || fr }, cat, note: clean(b?.note ?? old?.note, 200) || undefined, tile };
+  }
+  async logoAdd(b: any): Promise<LogoMeta> {
+    const m = String(b?.data ?? '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) throw new QuizError('quiz.badImage');
+    if (m[2].length > QUIZ_LIMITS.maxImageB64) throw new QuizError('quiz.imageTooBig');
+    const list = await this.logos();
+    const f = this.logoFields(b);
+    if (list.some((x) => x.name.fr.toLowerCase() === f.name.fr.toLowerCase())) throw new QuizError('logo.duplicate');
+    const meta: LogoMeta = { id: rand(10), added: Date.now(), ...f };
+    await this.kv.put(`logo:${meta.id}`, { type: `image/${m[1]}`, b64: m[2] });
+    if (meta.tile) list.forEach((x) => { if (x.tile === meta.tile) delete x.tile; });
+    list.push(meta);
+    await this.kv.put('logos:index', list);
+    return meta;
+  }
+  async logoUpdate(id: string, b: any): Promise<LogoMeta> {
+    const list = await this.logos();
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw new QuizError('logo.notFound');
+    const f = this.logoFields(b, list[i]);
+    if (f.tile) list.forEach((x) => { if (x.tile === f.tile) delete x.tile; });
+    list[i] = { ...list[i], ...f };
+    if (!f.tile) delete list[i].tile;
+    await this.kv.put('logos:index', list);
+    return list[i];
+  }
+  async logoDel(id: string) {
+    await this.kv.put('logos:index', (await this.logos()).filter((x) => x.id !== id));
+    await this.kv.delete(`logo:${id}`);
+  }
+  /** Public : nombre de logos par catégorie et logos utilisés comme icône de case. */
+  async brandsInfo() {
+    const list = await this.logos();
+    const cats: Record<string, number> = {};
+    for (const l of list) cats[l.cat] = (cats[l.cat] ?? 0) + 1;
+    return { count: list.length, cats, tiles: Object.fromEntries(list.filter((l) => l.tile).map((l) => [l.tile!, { id: l.id, name: l.name }])) };
+  }
+
   async remove(id: string) {
     const rec = await this.record(id);
     if (!rec) return;
@@ -239,9 +294,24 @@ export async function quizRoute(
       return img ? { status: 200, image: img } : { status: 404 };
     }
 
+    if (path === '/api/brands' && method === 'GET') return { status: 200, json: await svc.brandsInfo() };
+    m = path.match(/^\/api\/brand-logo\/([A-Za-z0-9]{10})$/);
+    if (m && method === 'GET') {
+      // Seuls les logos choisis comme icône de case sont publics (les autres restent des réponses de quiz).
+      if (!(await svc.logos()).some((x) => x.id === m![1] && x.tile)) return { status: 404 };
+      const img = await svc.logoImage(m[1]);
+      return img ? { status: 200, image: img } : { status: 404 };
+    }
     if (path.startsWith('/api/admin/')) {
       if (adminOk === null) return { status: 503, json: { error: 'admin.notConfigured' } };
       if (!adminOk) return { status: 401, json: { error: 'admin.denied' } };
+      if (path === '/api/admin/logos' && method === 'GET') return { status: 200, json: await svc.logos() };
+      if (path === '/api/admin/logos' && method === 'POST') return { status: 200, json: await svc.logoAdd(await body()) };
+      m = path.match(/^\/api\/admin\/logos\/([A-Za-z0-9]{10})$/);
+      if (m && method === 'PUT') return { status: 200, json: await svc.logoUpdate(m[1], await body()) };
+      if (m && method === 'DELETE') { await svc.logoDel(m[1]); return { status: 200, json: { ok: true } }; }
+      m = path.match(/^\/api\/admin\/logos\/([A-Za-z0-9]{10})\/img$/);
+      if (m && method === 'GET') { const img = await svc.logoImage(m[1]); return img ? { status: 200, image: img } : { status: 404 }; }
       if (path === '/api/admin/quizzes' && method === 'GET') return { status: 200, json: await svc.adminList() };
       m = path.match(/^\/api\/admin\/quizzes\/([A-Z0-9]{6})$/);
       if (m && method === 'GET') {

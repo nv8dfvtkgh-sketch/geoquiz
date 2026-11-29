@@ -1,4 +1,5 @@
 // Barre de navigation en bas (comme une appli) : Jouer, Aujourd'hui, Classements, Profil.
+import { useBrands } from './brands';
 import { AdventCard } from './screens/Advent';
 import { adventVisible } from '../shared/advent';
 import { cameFrom } from './screens/Puzzles';
@@ -73,6 +74,7 @@ export function BottomNav() {
 /** Onglet « Aujourd'hui » : défi du jour, révisions, devoirs, ligue, tournoi, événement. */
 export function TodayScreen() {
   const { t, me, name, setName, openGame, go, lang } = useApp();
+  const brands = useBrands();
   const evs = useEvents();
   const week = weekFor(evs);
   const month = monthFor(evs);
@@ -112,7 +114,7 @@ export function TodayScreen() {
       <div className="tiles">
         {fam.games.map((g) => (
           <button type="button" key={g.id} className={`tile ${fam.tint}`} onClick={() => pick(g)} title={t(`game.${g.id}`)}>
-            <Icon name={g.icon} />
+            {brands?.tiles[g.id] ? <img className="tile-logo" src={`/api/brand-logo/${brands.tiles[g.id].id}`} alt="" /> : <Icon name={g.icon} />}
             <span className="tile-name">{t(`cat.${g.id}`)}</span>
             {g.id === 'review' && !!me?.reviewDue && <span className="tile-count">{me.reviewDue}</span>}
             {!g.screen && <Stars list={starsOf(me, g.id)} />}

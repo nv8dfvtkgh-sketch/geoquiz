@@ -75,7 +75,7 @@ test('saisie tolérante', () => {
 test('aucune question ne contient la réponse', async () => {
   for (const z of zones.values()) if (z.region) await ensureRegion(z.region.iso);
   for (const cat of Object.keys(CATEGORIES)) {
-    if (['custom', 'daily', 'review', 'board', 'bac'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
+    if (['custom', 'daily', 'review', 'board', 'bac', 'brands'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));
@@ -1757,4 +1757,42 @@ test('La Une du sport : culture générale du sport', async () => {
   const { drawQuestions } = await import('../src/server/rooms');
   const qs = drawQuestions({ category: 'sportcult', zone: 'world', difficulty: 'medium', qtype: 'mcq', count: 10, timeLimit: 20 } as any);
   assert.equal(qs.length, 10);
+});
+
+test('Marques du monde : logos de l’admin, pièges de la même catégorie, icône de case unique', async () => {
+  const { QuizService } = await import('../src/server/quizzes');
+  const { brandQuestions } = await import('../src/server/categories');
+  const mem = new Map<string, unknown>();
+  const svc = new QuizService({
+    get: async (k) => mem.get(k) as any, put: async (k, v) => void mem.set(k, JSON.parse(JSON.stringify(v))),
+    delete: async (k) => void mem.delete(k), list: async (p) => [...mem.keys()].filter((k) => k.startsWith(p)),
+  });
+  const png = 'data:image/png;base64,' + Buffer.from('logo').toString('base64');
+  await assert.rejects(svc.logoAdd({ data: 'data:image/gif;base64,AAAA', name: { fr: 'X' } }), /quiz.badImage/);
+  await assert.rejects(svc.logoAdd({ data: png, name: { fr: '' } }), /logo.noName/);
+  const names = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'];
+  for (const [i, n] of names.entries()) await svc.logoAdd({ data: png, name: { fr: n }, cat: i < 4 ? 'sport' : 'tech', tile: i === 0 ? 'sportcult' : undefined });
+  await assert.rejects(svc.logoAdd({ data: png, name: { fr: 'alpha' } }), /logo.duplicate/);
+  const list = await svc.logos();
+  assert.equal((await svc.brandsInfo()).count, 6);
+  // Une seule icône par case : la nouvelle remplace l'ancienne.
+  await svc.logoUpdate(list[1].id, { tile: 'sportcult' });
+  const info = await svc.brandsInfo();
+  assert.equal(info.tiles.sportcult.name.fr, 'Bravo');
+  assert.equal((await svc.logos()).filter((l) => l.tile === 'sportcult').length, 1);
+  assert.ok(await svc.logoImage(list[0].id));
+  const qs = brandQuestions(await svc.logos(), { count: 6, difficulty: 'medium' }, Math.random);
+  assert.equal(qs.length, 6);
+  for (const q of qs) {
+    assert.equal(q.options!.length, 4);
+    assert.equal(new Set(q.options!.map((o) => o.target)).size, 4);
+    assert.ok(q.check(q.revealOption!));
+    assert.equal(q.imageRef, `logo:${q.target}`);
+    const cat = list.find((l) => l.id === q.target)!.cat;
+    if (cat === 'sport') assert.ok(q.options!.every((o) => list.find((l) => l.id === o.target)!.cat === 'sport'), 'pièges de la même catégorie');
+  }
+  assert.equal(brandQuestions(list, { count: 3, difficulty: 'hard' }, Math.random)[0].imageFx, 'zoom');
+  await svc.logoDel(list[0].id);
+  assert.ok(!(await svc.logoImage(list[0].id)));
+  assert.equal((await svc.logos()).length, 5);
 });

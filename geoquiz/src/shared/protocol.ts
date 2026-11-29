@@ -183,6 +183,7 @@ export interface QuestionMsg {
   highlight?: string; // entité surlignée (« quel est ce pays ? »)
   shape?: { d: string; w: number; h: number }; // silhouette à deviner (coordonnées recentrées)
   image?: string; // jeton d'une photo de quiz créé
+  imageFx?: 'logo' | 'zoom'; // logo de marque (« zoom » : d'abord en gros plan)
   emoji?: string; // grand pictogramme (plats, animaux)
   sign?: string; // panneau du code de la route à dessiner
   kit?: KitSpec; // maillot à dessiner

@@ -98,7 +98,7 @@ export const FAMILIES: Family[] = [
       { id: 'records', icon: 'trophy' },
       { id: 'tifinagh', icon: 'yaz' },
       { id: 'sounds', icon: 'ear' },
-      { id: 'brands', icon: 'tag', soon: true },
+      { id: 'brands', icon: 'tag', fresh: '2026-11-29' },
     ],
   },
   {
