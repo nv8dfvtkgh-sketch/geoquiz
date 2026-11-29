@@ -119,7 +119,17 @@ function Games() {
   return (
     <div className="home home2">
       {s.error && <p className="error" role="alert">{t(`err.${s.error}`)}</p>}
-      {streak > 0 && (
+      {me ? (
+        <div className="hello">
+          <div className="hello-text">
+            <strong dir="auto">{t('home.hello', { name: me.pseudo })}</strong>
+            <small>{t('home.helloSub', { level: me.level, xp: me.weekXp ?? 0 })}</small>
+          </div>
+          <button type="button" className={`hello-streak ${doneToday ? 'ok' : ''}`} onClick={() => openGame('daily')} title={doneToday ? t('streak.safe') : t('streak.keep')}>
+            🔥 {t(Math.max(streak, me.days.streak) > 1 ? 'streak.days' : 'streak.day', { n: Math.max(streak, me.days.streak) })}
+          </button>
+        </div>
+      ) : streak > 0 && (
         <button type="button" className={`streak-pill ${doneToday ? 'ok' : 'risk'}`} onClick={() => openGame('daily')}>
           <span aria-hidden="true">🔥</span>
           <strong>{t(streak > 1 ? 'streak.days' : 'streak.day', { n: streak })}</strong>
@@ -133,53 +143,42 @@ function Games() {
           <span className="continue-text"><strong>{t('home.continue')}</strong><small>{[t(`cat.${last.category}`), zoneLabel, t(`diff.${last.difficulty}`)].filter(Boolean).join(' · ')}</small></span>
           <span className="continue-go">{t('home.play')}</span>
         </button>
-      ) : !me ? (
+      ) : !me && (
         // Invité qui débute : on lance un jeu ouvert à tous (le défi du jour demande un compte).
         <button type="button" className="continue-card" onClick={() => openGame('flags')}>
           <span className="continue-ic"><Icon name="flag" size={26} /></span>
           <span className="continue-text"><strong>{t('home.start')}</strong><small>{t('home.startHint')}</small></span>
           <span className="continue-go">{t('home.play')}</span>
         </button>
-      ) : (
-        <button type="button" className="continue-card daily" onClick={() => openGame('daily')}>
-          <span className="continue-ic"><Icon name="calendar" size={26} /></span>
-          <span className="continue-text"><strong>{t('cat.daily')}</strong><small>{dailyDoneHere() ? t('daily.doneTitle') : theme ? `${theme.emoji} ${theme.names[lang]}` : t('game.daily')}</small></span>
-          <span className="continue-go">{dailyDoneHere() ? '✅' : t('home.play')}</span>
-        </button>
       )}
+
+      {/* Défis : du jour, de la semaine (s'il n'est pas dans « En direct »), du mois — en cartes côte à côte. */}
+      <div className="challenge-row">
+        <button type="button" className="ch-card daily" onClick={() => openGame('daily')}>
+          <span className="ch-emoji" aria-hidden="true">{theme?.emoji ?? '📅'}</span>
+          <strong>{t('cat.daily')}</strong>
+          <small>{doneToday ? t('daily.doneTitle') : theme ? theme.names[lang] : t('game.daily')}</small>
+          <span className="ch-go">{!me ? '🔒' : doneToday ? '✅' : t('home.play')}</span>
+        </button>
+        {week && (
+          <button type="button" className="ch-card week" onClick={() => openGame('week')}>
+            <span className="ch-emoji" aria-hidden="true">{week.emoji}</span>
+            <strong>{week.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
+            <small>{t('week.label')}{weekCol ? ` · ${haveCol ? t('col.won') : t('col.toWin')}` : ''}</small>
+            <span className="ch-go">{me ? t('home.play') : '🔒'}</span>
+          </button>
+        )}
+        {month && (
+          <button type="button" className="ch-card month" onClick={() => openGame('month')}>
+            <span className="ch-emoji" aria-hidden="true">{month.emoji}</span>
+            <strong>{month.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
+            <small>{t('month.label')}{monthCol ? ` · ${haveMonthCol ? t('col.won') : t('month.colToWin', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'short' }) })}` : ''}</small>
+            <span className="ch-go">{me ? t('home.play') : '🔒'}</span>
+          </button>
+        )}
+      </div>
 
       <LiveBlock />
-
-      {(week || (theme && last && lastDef)) && (
-        <div className="week-row">
-          {theme && last && lastDef && (
-            <button type="button" className="week-card daily" onClick={() => openGame('daily')}>
-              <span className="week-emoji" aria-hidden="true">{theme.emoji}</span>
-              <span><small>{t('cat.daily')}</small><strong>{theme.names[lang]}</strong></span>
-              {doneToday && <span aria-hidden="true">✅</span>}
-            </button>
-          )}
-          {week && (
-            <button type="button" className="week-card week" onClick={() => openGame('week')}>
-              <span className="week-emoji" aria-hidden="true">{week.emoji}</span>
-              <span><small>{t('week.label')}</small><strong>{week.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
-                {weekCol && <em className="week-col">{haveCol ? t('col.won') : t('col.toWin')}</em>}</span>
-              {weekCol && <span className={`sticker mini collector ${weekCol.theme} ${haveCol ? '' : 'locked'}`} aria-hidden="true">{weekCol.e}</span>}
-              <span className="week-go">{me ? t('home.play') : '🔒'}</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {month && (
-        <button type="button" className="week-card month" onClick={() => openGame('month')}>
-          <span className="week-emoji" aria-hidden="true">{month.emoji}</span>
-          <span><small>{t('month.label')}</small><strong>{month.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
-            {monthCol && <em className="week-col">{haveMonthCol ? t('col.won') : t('month.colToWin', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'long' }) })}</em>}</span>
-          {monthCol && <span className={`sticker mini collector ${monthCol.theme} ${haveMonthCol ? '' : 'locked'}`} aria-hidden="true">{monthCol.e}</span>}
-          <span className="week-go">{me ? t('home.play') : '🔒'}</span>
-        </button>
-      )}
 
       <div className="quick-row">
         <button type="button" className={`quick ${joinOpen ? 'on' : ''}`} onClick={() => setJoinOpen(!joinOpen)}><span aria-hidden="true">🔗</span><span><strong>{t('home.joinShort')}</strong><small>{t('home.joinHint')}</small></span></button>

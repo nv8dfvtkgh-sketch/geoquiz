@@ -43,6 +43,12 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
       {q.flag && (q.category === 'flagreveal'
         ? <MysteryFlag q={q} open={open}><FlagImg token={q.flag} className="flag big" /></MysteryFlag>
         : <FlagImg token={q.flag} className="flag big" />)}
+      {q.aid && !q.flag && !q.map && !q.shape && !q.image && (
+        <div className="q-aid">
+          {q.aid.flag && <FlagImg token={q.aid.flag} className="flag aid" />}
+          {q.aid.region && <span className="q-aid-region"><span aria-hidden="true">🌍</span> {t(`zone.s.${q.aid.region}`)}</span>}
+        </div>
+      )}
       {q.image && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
       {q.shape && <Shape shape={q.shape} small={q.kind === 'map'} />}
       {q.clues && <Clues q={q} open={open} />}
@@ -389,9 +395,9 @@ function Timer({ q, stopped }: { q: QuestionMsg; stopped: boolean }) {
   }, [q, s.qAt, stopped]);
   if (q.timeLimit === null || q.remaining === null) return <span className="timer-none" />;
   const frac = left / q.timeLimit;
+  // Chrono circulaire : l'anneau se vide, devient orange puis rouge.
   return (
-    <span className={`timer ${frac < 0.25 ? 'low' : ''}`} role="timer">
-      <span className="timer-bar"><span style={{ transform: `scaleX(${frac})` }} /></span>
+    <span className={`timer ring ${frac < 0.25 ? 'low' : frac < 0.5 ? 'mid' : ''}`} role="timer" style={{ '--p': frac } as React.CSSProperties}>
       <span className="timer-n">{Math.ceil(left / 1000)}</span>
     </span>
   );

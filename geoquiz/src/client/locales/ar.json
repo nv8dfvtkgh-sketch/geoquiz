@@ -1623,5 +1623,9 @@
   "bac.hist.title": "كلماتي",
   "bac.hist.sum": "{n} كلمة · {pts} نقطة",
   "bac.hist.last": "الأخيرة",
-  "bac.hist.best": "الأفضل"
+  "bac.hist.best": "الأفضل",
+  "home.hello": "مرحبًا {name} 👋",
+  "home.helloSub": "المستوى {level} · {xp} نقطة هذا الأسبوع",
+  "profile.allGames": "عرض كل الألعاب ({n})",
+  "profile.lessGames": "عرض أقل"
 }

@@ -393,19 +393,7 @@ export function Profile() {
 
       <h2>{t('profile.progress')}</h2>
       <p className="muted small">{t('profile.progressHint')}</p>
-      <ul className="progress-list">
-        {FAMILIES.flatMap((f) => f.games.filter((g) => !g.soon && !g.screen)).filter((g, i, all) => all.findIndex((x) => x.id === g.id) === i).map((g) => {
-          const c = me.cats[g.id];
-          return (
-            <li key={g.id}>
-              <Icon name={g.icon} size={20} />
-              <span>{t(`cat.${g.id}`)}</span>
-              <small className="muted">{c ? t('profile.played', { n: c.games }) : t('profile.notYet')}</small>
-              <Stars list={starsOf(me, g.id)} always />
-            </li>
-          );
-        })}
-      </ul>
+      <ProgressList me={me} />
 
       <h2>{t('profile.settings')}</h2>
       <fieldset>
@@ -582,5 +570,36 @@ function InviteCard() {
         </div>
       </div>
     </section>
+  );
+}
+
+// « Ma progression » : les 8 jeux les plus joués, le reste derrière « Voir tous les jeux ».
+function ProgressList({ me }: { me: Me }) {
+  const { t } = useApp();
+  const [all, setAll] = useState(false);
+  const games = FAMILIES.flatMap((f) => f.games.filter((g) => !g.soon && !g.screen)).filter((g, i, list) => list.findIndex((x) => x.id === g.id) === i);
+  const sorted = games.map((g, i) => ({ g, i, n: me.cats[g.id]?.games ?? 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.g);
+  const shown = all ? sorted : sorted.slice(0, 8);
+  return (
+    <>
+      <ul className="progress-list">
+        {shown.map((g) => {
+          const c = me.cats[g.id];
+          return (
+            <li key={g.id}>
+              <Icon name={g.icon} size={20} />
+              <span>{t(`cat.${g.id}`)}</span>
+              <small className="muted">{c ? t('profile.played', { n: c.games }) : t('profile.notYet')}</small>
+              <Stars list={starsOf(me, g.id)} always />
+            </li>
+          );
+        })}
+      </ul>
+      {sorted.length > 8 && (
+        <button type="button" className="btn ghost small progress-more" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? t('profile.lessGames') : t('profile.allGames', { n: sorted.length })}
+        </button>
+      )}
+    </>
   );
 }

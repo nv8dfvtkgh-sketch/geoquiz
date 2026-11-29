@@ -2204,3 +2204,61 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .bac-hist-l { font-weight: 800; text-align: center; background: var(--fill); border-radius: 8px; }
 .bac-hist-p { font-weight: 700; color: #16A34A; font-size: .85rem; }
 .bac-hist-p.zero { color: var(--ink-2); }
+
+/* Accueil : bonjour + défis côte à côte (29 nov.) */
+.hello { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; }
+.hello-text { display: grid; min-width: 0; }
+.hello-text strong { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hello-text small { color: var(--ink-2); }
+.hello-streak { margin-inline-start: auto; flex: none; border: 0; cursor: pointer; background: #FFF7ED; color: #C2410C; border-radius: 999px; padding: 6px 12px; font: 700 .85rem var(--font-ui); }
+.hello-streak.ok { background: #ECFDF5; color: #047857; }
+.challenge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.challenge-row > .ch-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ch-card { position: relative; border: 0; cursor: pointer; text-align: start; color: #fff; border-radius: 20px; padding: 14px 14px 46px; min-height: 128px; display: flex; flex-direction: column; gap: 4px; font: inherit; box-shadow: var(--shadow); overflow: hidden; transition: transform .15s; }
+.ch-card:active { transform: scale(.98); }
+.ch-card .ch-emoji { font-size: 1.7rem; line-height: 1.1; }
+.ch-card strong { font-family: var(--font-display); font-size: 1.02rem; line-height: 1.2; }
+.ch-card small { opacity: .92; font-size: .78rem; line-height: 1.3; }
+.ch-card .ch-go { position: absolute; inset-inline-end: 12px; bottom: 12px; background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .8rem; }
+.ch-card.daily { background: linear-gradient(150deg, #F59E0B, #EA580C); } .ch-card.daily .ch-go { color: #C2410C; }
+.ch-card.week { background: linear-gradient(150deg, #7C3AED, #DB2777); } .ch-card.week .ch-go { color: #9D174D; }
+.ch-card.month { background: linear-gradient(150deg, #F97316, #DB2777 55%, #7C3AED); } .ch-card.month .ch-go { color: #7C3AED; }
+@media (min-width: 720px) {
+  .challenge-row { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .challenge-row > .ch-card:last-child:nth-child(odd) { grid-column: auto; }
+  .ch-card { min-height: 140px; }
+  .ch-card:hover { transform: translateY(-2px); }
+}
+
+/* ── Design 2 : aide (drapeau + région) et chrono circulaire ─────────── */
+.q-aid { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px auto 4px; }
+.q-aid .flag.aid { width: min(150px, 42vw); height: auto; border-radius: 10px; box-shadow: 0 6px 18px rgba(20, 30, 60, .16); }
+.q-aid-region { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); font: 600 .85rem var(--font-ui); }
+.timer.ring { flex: 0 0 auto; position: relative; width: 44px; height: 44px; margin-inline-start: auto; border-radius: 50%; --c: var(--accent);
+  background: conic-gradient(var(--c) calc(var(--p, 1) * 360deg), var(--fill, #E5E5EA) 0); display: grid; place-items: center; transition: --c .3s; }
+.timer.ring::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--paper); }
+.timer.ring .timer-n { position: absolute; inset: 0; display: grid; place-items: center; min-width: 0; margin: 0; font-size: .95rem; text-align: center; }
+.timer.ring.mid { --c: #F59F00; }
+.timer.ring.low { --c: var(--bad); }
+.timer.ring.low .timer-n { color: var(--bad); }
+[dir='rtl'] .timer.ring { transform: scaleX(-1); }
+[dir='rtl'] .timer.ring .timer-n { transform: scaleX(-1); }
+[data-look='kids'] .timer.ring { width: 50px; height: 50px; --c: #22C55E; }
+[data-look='kids'] .timer.ring.mid { --c: #FF8A1F; }
+[data-look='kids'] .timer.ring.low { --c: var(--bad); }
+[data-look='kids'] .timer.ring::before { background: #fff; }
+
+/* ── Design 5 : progression repliée ────────────────────────────────── */
+.progress-more { display: block; margin: 10px auto 0; }
+
+/* ── Design 3 : ordinateur — onglets dans l'en-tête, familles en grille ─ */
+@media (min-width: 900px) {
+  .bottom-nav { top: 6px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: auto; display: flex; gap: 2px; padding: 4px; border-radius: 14px; border: 0; box-shadow: none; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 30; }
+  .bottom-nav button { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 10px; font-size: .9rem; }
+  .bottom-nav button:hover { background: var(--paper-2); color: var(--ink); }
+  .bottom-nav button.on { background: var(--paper-2); color: var(--accent); }
+  .bottom-nav .nav-ic svg { width: 20px; height: 20px; }
+  .app.has-nav main { padding-bottom: 32px; }
+  .row-family .tiles-row { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; padding-bottom: 2px; }
+  .row-family .tiles-row > :nth-child(n+13) { display: none; }
+}

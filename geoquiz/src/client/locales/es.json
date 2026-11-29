@@ -1623,5 +1623,9 @@
   "bac.hist.title": "Mis palabras",
   "bac.hist.sum": "{n} palabras jugadas · {pts} puntos",
   "bac.hist.last": "Últimas",
-  "bac.hist.best": "Mejores"
+  "bac.hist.best": "Mejores",
+  "home.hello": "¡Hola, {name}! 👋",
+  "home.helloSub": "Nivel {level} · {xp} XP esta semana",
+  "profile.allGames": "Ver todos los juegos ({n})",
+  "profile.lessGames": "Mostrar menos"
 }

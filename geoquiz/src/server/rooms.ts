@@ -815,6 +815,7 @@ export class Room {
     const flagTokens: Record<string, string> = {};
     const tok = (iso: string) => (flagTokens[iso] ??= this.flagToken(iso));
     if (q.flagIso) tok(q.flagIso);
+    if (q.aidIso) tok(q.aidIso);
     if (q.imageRef) flagTokens[q.imageRef] = this.flagToken(q.imageRef);
     for (const o of q.options ?? []) if (o.flagIso) tok(o.flagIso);
     this.round = {
@@ -1015,6 +1016,7 @@ export class Room {
       clues: q.clues?.map((c) => localize(c, lang)),
       kit: q.kit,
       flag: q.flagIso ? r.flagTokens[q.flagIso] : undefined,
+      aid: q.aidIso || q.aidRegion ? { flag: q.aidIso ? r.flagTokens[q.aidIso] : undefined, region: q.aidRegion } : undefined,
       map: q.map,
       highlight: q.highlight,
       shape: q.shape,

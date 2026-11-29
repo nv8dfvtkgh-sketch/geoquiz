@@ -176,6 +176,8 @@ export interface QuestionMsg {
   promptKey: string; // clé i18n
   params: Record<string, string>;
   flag?: string; // jeton d'image de drapeau à afficher
+  /** Aide visuelle d'une question écrite : drapeau (jeton) et région (identifiant de sous-région). */
+  aid?: { flag?: string; region?: string };
   map?: MapSpec;
   highlight?: string; // entité surlignée (« quel est ce pays ? »)
   shape?: { d: string; w: number; h: number }; // silhouette à deviner (coordonnées recentrées)

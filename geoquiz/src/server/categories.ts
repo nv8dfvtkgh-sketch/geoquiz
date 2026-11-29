@@ -25,6 +25,8 @@ export interface InternalQuestion {
   promptKey: string;
   promptName?: Names; // paramètre {name} traduit
   flagIso?: string;
+  /** Aide visuelle sous une question écrite : drapeau du pays (si ça ne donne pas la réponse) et sa région. */
+  aidIso?: string; aidRegion?: string;
   emoji?: string; // grand pictogramme (plats, animaux)
   credit?: string; // crédit de la photo, affiché avec la réponse
   sign?: string; // panneau du code de la route dessiné par le navigateur
@@ -226,12 +228,12 @@ const capitalsCat: Category = {
       const others = countryDistractors(target, 3, rnd, hasCapital);
       if (rnd() < 0.5) {
         const { options, correct } = optionsFrom(target, others, rnd, (id) => ({ label: countries[id].capital!.names }));
-        return { ...base, kind, answer: cap.names, promptKey: 'q.capitals.ofCountry', promptName: c.names, options, revealOption: correct, attempts: 1, check: (v) => v === correct };
+        return { ...base, kind, answer: cap.names, promptKey: 'q.capitals.ofCountry', promptName: c.names, aidIso: target, aidRegion: c.subregion, options, revealOption: correct, attempts: 1, check: (v) => v === correct };
       }
       const { options, correct } = optionsFrom(target, others, rnd, (id) => ({ label: countries[id].names }));
-      return { ...base, kind, answer: c.names, promptKey: 'q.capitals.countryOf', promptName: cap.names, options, revealOption: correct, attempts: 1, check: (v) => v === correct };
+      return { ...base, kind, answer: c.names, promptKey: 'q.capitals.countryOf', promptName: cap.names, aidRegion: c.subregion, options, revealOption: correct, attempts: 1, check: (v) => v === correct };
     }
-    return { ...base, kind, answer: cap.names, promptKey: 'q.capitals.ofCountry', promptName: c.names, attempts: 1, check: typedCheck(allNames(cap.names, cap.alts), capitalNameSet) };
+    return { ...base, kind, answer: cap.names, promptKey: 'q.capitals.ofCountry', promptName: c.names, aidIso: target, aidRegion: c.subregion, attempts: 1, check: typedCheck(allNames(cap.names, cap.alts), capitalNameSet) };
   },
 };
 
@@ -345,7 +347,7 @@ const currenciesCat: Category = {
   make(target, kind, zone, rnd) {
     const c = countries[target];
     const cur = c.currency!;
-    const base = { category: 'currencies', target, answer: cur.names, promptName: c.names, promptKey: 'q.currencies.ofCountry', revealId: undefined };
+    const base = { category: 'currencies', target, answer: cur.names, promptName: c.names, promptKey: 'q.currencies.ofCountry', revealId: undefined, aidIso: target, aidRegion: c.subregion };
     if (kind === 'mcq') {
       // Pièges : monnaies de pays proches, toutes différentes (l'euro ne doit pas apparaître deux fois).
       // Clé = nom affiché : le franc CFA d'Afrique de l'Ouest et celui d'Afrique centrale portent le même nom.
