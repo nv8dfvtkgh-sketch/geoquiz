@@ -1723,5 +1723,8 @@
   "adv.e.saved": "Saved ✔",
   "adv.e.error": "Could not save: check that each question has 4 different answers.",
   "adv.e.hint": "The first answer is the correct one (players see them shuffled). An empty translation uses the French. Changes apply to the next games.",
-  "adv.e.rewards": "Sticker milestones"
+  "adv.e.rewards": "Sticker milestones",
+  "cat.sportcult": "Sports front page",
+  "game.sportcult": "General sports knowledge: rules, legends, records, competitions",
+  "game.sportcult.long": "Like the front page of a sports paper: 79 questions on every sport, from basketball to cricket, from Usain Bolt to Nawal El Moutawakel, from the Tour de France to the Vendée Globe."
 }

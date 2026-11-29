@@ -115,6 +115,7 @@ export const PACK_GAMES: Record<string, string[]> = {
   maroc: ['maroc'], roadsigns: ['roadsigns'], vocab: ['vocab'], hello: ['hello'],
   prog_geo: ['prog_geo'], prog_hist: ['prog_hist'], prog_sci: ['prog_sci'], tifinagh: ['tifinagh'],
   peaks: ['peaks'], records: ['records'], inventions: ['inventions'], afrisport: ['afrisport'],
+  sportcult: ['sportcult'],
   arts: ['arts'], litt: ['litt'], nature: ['nature'], myth: ['myth'], tech: ['tech'],
   // Quiz des grands événements du moment (page « Événements »)
   ev_davis: ['ev_davis'], ev_f1: ['ev_f1'], ev_percy: ['ev_percy'], ev_percy_fan: ['ev_percy_fan'],

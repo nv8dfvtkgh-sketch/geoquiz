@@ -1526,7 +1526,7 @@ export const TRIVIA_THEMES: Record<string, string[]> = {
   geo: ['capitals', 'flags', 'currencies', 'languages', 'peaks', 'records'],
   hist: ['tr_hist', 'tr_hist', 'prog_hist'],
   sci: ['space', 'body', 'dinos', 'inventions', 'nature', 'tech'],
-  sport: ['football', 'tennis', 'rugby', 'basketball', 'olympics', 'motorsport'],
+  sport: ['football', 'tennis', 'rugby', 'basketball', 'olympics', 'motorsport', 'sportcult'],
   screens: ['cinema', 'emoji'],
   arts: ['tr_arts', 'arts', 'litt', 'myth'],
 };

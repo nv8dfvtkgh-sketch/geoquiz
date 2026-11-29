@@ -1723,5 +1723,8 @@
   "adv.e.saved": "Guardado ✔",
   "adv.e.error": "No se pudo guardar: comprueba que cada pregunta tiene 4 respuestas distintas.",
   "adv.e.hint": "La primera respuesta es la correcta (se mezclan para los jugadores). Una traducción vacía usa el francés. Los cambios se aplican a las próximas partidas.",
-  "adv.e.rewards": "Hitos de pegatinas"
+  "adv.e.rewards": "Hitos de pegatinas",
+  "cat.sportcult": "La portada del deporte",
+  "game.sportcult": "Cultura general del deporte: reglas, leyendas, récords, competiciones",
+  "game.sportcult.long": "Como la portada de un diario deportivo: 79 preguntas sobre todos los deportes, del baloncesto al críquet, de Usain Bolt a Nawal El Moutawakel, del Tour de Francia a la Vendée Globe."
 }

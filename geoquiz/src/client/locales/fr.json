@@ -1723,5 +1723,8 @@
   "adv.e.saved": "Enregistré ✔",
   "adv.e.error": "Impossible d'enregistrer : vérifie que chaque question a 4 réponses différentes.",
   "adv.e.hint": "La première réponse est la bonne (l'ordre est mélangé pour les joueurs). Une traduction vide reprend le français. Les changements s'appliquent aux prochaines parties.",
-  "adv.e.rewards": "Paliers des autocollants"
+  "adv.e.rewards": "Paliers des autocollants",
+  "cat.sportcult": "La Une du sport",
+  "game.sportcult": "Culture générale du sport : règles, légendes, records, compétitions",
+  "game.sportcult.long": "Comme à la une d'un journal sportif : 79 questions sur tous les sports, du basket au cricket, d'Usain Bolt à Nawal El Moutawakel, du Tour de France au Vendée Globe."
 }

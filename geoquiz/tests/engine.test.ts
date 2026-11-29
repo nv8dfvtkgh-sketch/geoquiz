@@ -1752,3 +1752,9 @@ test("Calendrier de l'Avent : modifications depuis l'administration", async () =
   setAdventOverride(2, await svc.adventEditQuestions(2));
   assert.ok(!JSON.stringify(adventQuestions(2)[0]).includes('Question 0'));
 });
+
+test('La Une du sport : culture générale du sport', async () => {
+  const { drawQuestions } = await import('../src/server/rooms');
+  const qs = drawQuestions({ category: 'sportcult', zone: 'world', difficulty: 'medium', qtype: 'mcq', count: 10, timeLimit: 20 } as any);
+  assert.equal(qs.length, 10);
+});
