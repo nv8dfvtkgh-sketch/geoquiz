@@ -133,6 +133,10 @@ export const COLLECTORS: Collector[] = [
     id: 'col-rugby-2026', e: '🏉', theme: 'pitch', event: 'week-rugby-2026', from: '2026-11-23', to: '2026-11-29',
     n: { fr: 'Collector rugby · Finale à Twickenham', en: 'Rugby collector · Final at Twickenham', es: 'Coleccionable rugby · Final en Twickenham', ar: 'إصدار خاص الرغبي · النهائي في تويكنهام' },
   },
+  {
+    id: 'col-f1-2026', e: '🏁', theme: 'track', event: 'week-f1-2026', from: '2026-11-30', to: '2026-12-06',
+    n: { fr: 'Collector F1 · Drapeau à damier à Yas Marina', en: 'F1 collector · Chequered flag at Yas Marina', es: 'Coleccionable F1 · Bandera a cuadros en Yas Marina', ar: 'إصدار خاص الفورمولا 1 · راية النهاية في مرسى ياس' },
+  },
 ];
 export const COLLECTOR_IDS = new Set(COLLECTORS.map((x) => x.id));
 export const STICKER_IDS = new Set([...STICKERS.map((x) => x.id), ...COLLECTOR_IDS]);

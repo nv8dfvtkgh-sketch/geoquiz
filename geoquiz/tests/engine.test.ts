@@ -1553,7 +1553,7 @@ test('Défi de la semaine : le Masters de tennis, GTA VI le jour de sa sortie, d
   assert.equal(activeWeek(Date.parse('2026-11-19T10:00:00Z'), true)?.id, 'week-tennis-2026', 'les enfants gardent le tennis');
   assert.equal(activeWeek(Date.parse('2026-11-20T10:00:00Z'))?.id, 'week-tennis-2026');
   assert.equal(activeWeek(Date.parse('2026-11-23T08:00:00Z'))?.id, 'week-rugby-2026');
-  assert.equal(activeWeek(Date.parse('2026-11-30T08:00:00Z')), undefined);
+  assert.equal(activeWeek(Date.parse('2026-11-30T08:00:00Z'))?.id, 'week-f1-2026');
   assert.equal(activeDailyTheme(Date.parse('2026-11-21T12:00:00Z'))?.id, 'daily-eurofoot-2026');
   assert.equal(activeDailyTheme(Date.parse('2026-11-22T12:00:00Z'))?.id, 'daily-masters-2026');
   const c = COLLECTORS.find((x) => x.event === 'week-tennis-2026')!;
@@ -1614,7 +1614,7 @@ test('Événements en direct : rugby, Coupe Davis, F1 ; quiz jouables', async ()
   const { activeLive, extras } = await import('../src/server/data');
   const ids = activeLive(Date.parse('2026-11-25T10:00:00Z')).map((e) => e.id);
   assert.deepEqual(ids.sort(), ['live-davis-2026', 'live-f1-2026', 'live-rugby-2026']);
-  assert.deepEqual(activeLive(Date.parse('2026-12-07T10:00:00Z')).map((e) => e.id), ['live-f1-2026', 'live-percy-2026']);
+  assert.deepEqual(activeLive(Date.parse('2026-12-07T10:00:00Z')).map((e) => e.id), ['live-f1w-2026', 'live-percy-2026']);
   assert.deepEqual(activeLive(Date.parse('2026-12-10T10:00:00Z')).map((e) => e.id), ['live-percy-2026']);
   assert.equal(activeLive(Date.parse('2027-02-05T10:00:00Z')).length, 0);
   for (const cat of ['ev_davis', 'ev_f1', 'ev_percy', 'ev_percy_fan']) {
@@ -1630,4 +1630,17 @@ test('un drapeau émoji ne souffle jamais la réponse', async () => {
   assert.equal(flagGivesAway('🇮🇹', [n("l'Italie"), n('la France')]), true);
   assert.equal(flagGivesAway('🇬🇧', [n('la Grande-Bretagne'), n('la Belgique')]), true);
   assert.equal(flagGivesAway('🇫🇷', [n('10'), n('9')]), false);
+});
+
+test('Semaine F1 (30 nov. – 6 déc.) : défi de la semaine, collector, tuile En direct', async () => {
+  const { activeWeek, activeLive, extras } = await import('../src/server/data');
+  const { COLLECTORS } = await import('../src/shared/stickers');
+  assert.equal(activeWeek(Date.parse('2026-11-29T20:00:00Z'))?.id, 'week-rugby-2026');
+  assert.equal(activeWeek(Date.parse('2026-12-02T10:00:00Z'))?.id, 'week-f1-2026');
+  assert.equal(activeWeek(Date.parse('2026-12-07T10:00:00Z'))?.id === 'week-f1-2026', false);
+  const live = activeLive(Date.parse('2026-12-02T10:00:00Z'));
+  assert.ok(live.some((e) => e.id === 'live-f1w-2026' && e.game === 'week'));
+  assert.ok(!live.some((e) => e.id === 'live-f1-2026'));
+  assert.ok(COLLECTORS.some((x) => x.event === 'week-f1-2026'));
+  assert.ok(extras.packs.wk_f1.length >= 80);
 });

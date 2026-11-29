@@ -2310,3 +2310,4 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
   .setup, .options .opt, .fx-ripple, .fx-float { animation: none; }
   .tile:active, .ch-card:active, .lv-chip:active, .event-card:active, .continue-card:active { transform: none; }
 }
+.sticker.collector.track { background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 14px 14px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #E10600, 0 4px 14px #E1060066; }
