@@ -172,6 +172,14 @@ export const COLLECTORS: Collector[] = [
     n: { fr: 'Collector rugby · Finale à Twickenham', en: 'Rugby collector · Final at Twickenham', es: 'Coleccionable rugby · Final en Twickenham', ar: 'إصدار خاص الرغبي · النهائي في تويكنهام' },
   },
   {
+    id: 'col-nobel-2026', e: '🏅', theme: 'gold', event: 'week-nobel-2026', from: '2026-12-07', to: '2026-12-13',
+    n: { fr: 'Collector Nobel · Médaille d\'or de Stockholm', en: 'Nobel collector · Stockholm gold medal', es: 'Coleccionable Nobel · Medalla de oro de Estocolmo', ar: 'Nobel collector · Stockholm gold medal' },
+  },
+  {
+    id: 'col-wc-2026', e: '🏆', theme: 'pitch', event: 'month-wc-2026', from: '2026-12-21', to: '2027-01-31',
+    n: { fr: 'Collector Mondial 2026 · Nuit de finale au New Jersey', en: 'World Cup 2026 collector · Final night in New Jersey', es: 'Coleccionable Mundial 2026 · Noche de final en Nueva Jersey', ar: 'World Cup 2026 collector · Final night in New Jersey' },
+  },
+  {
     id: 'col-f1-2026', e: '🏁', theme: 'track', event: 'week-f1-2026', from: '2026-11-30', to: '2026-12-06',
     n: { fr: 'Collector F1 · Drapeau à damier à Yas Marina', en: 'F1 collector · Chequered flag at Yas Marina', es: 'Coleccionable F1 · Bandera a cuadros en Yas Marina', ar: 'إصدار خاص الفورمولا 1 · راية النهاية في مرسى ياس' },
   },

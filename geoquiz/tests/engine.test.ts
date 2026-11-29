@@ -1567,7 +1567,7 @@ test('Challenge du mois : GTA VI jusqu\'au 20 décembre, réservé aux 13 ans et
   const { COLLECTORS } = await import('../src/shared/stickers');
   assert.equal(activeMonth(Date.parse('2026-11-25T10:00:00Z'))?.id, 'month-gta-2026');
   assert.equal(activeMonth(Date.parse('2026-12-20T20:00:00Z'))?.id, 'month-gta-2026');
-  assert.equal(activeMonth(Date.parse('2026-12-21T08:00:00Z')), undefined);
+  assert.equal(activeMonth(Date.parse('2026-12-21T08:00:00Z'))?.id, 'month-wc-2026');
   assert.equal(activeMonth(Date.parse('2026-11-25T10:00:00Z'), true), undefined, 'pas de GTA pour les enfants');
   const gta = COLLECTORS.find((x) => x.id === 'col-gta-2026')!;
   assert.equal(gta.event, 'month-gta-2026');
@@ -1715,4 +1715,15 @@ test("Calendrier de l'Avent : 24 cases de 10 questions, ouverture, points, rattr
   now = Date.parse('2026-12-26T10:00:00Z');
   await svc.advent(a.token);
   assert.ok((await svc.byToken(a.token))!.album!.xmgold);
+});
+
+test('Semaine Prix Nobel (7-13 déc.) et Challenge du mois Coupe du monde 2026 (21 déc. – 31 janv.)', async () => {
+  const { activeWeek, activeMonth, extras } = await import('../src/server/data');
+  const { COLLECTORS } = await import('../src/shared/stickers');
+  assert.equal(activeWeek(Date.parse('2026-12-08T10:00:00Z'))?.id, 'week-nobel-2026');
+  assert.equal(activeMonth(Date.parse('2026-12-20T10:00:00Z'))?.id, 'month-gta-2026');
+  assert.equal(activeMonth(Date.parse('2026-12-22T10:00:00Z'))?.id, 'month-wc-2026');
+  assert.equal(activeMonth(Date.parse('2027-01-15T10:00:00Z'), true)?.id, 'month-wc-2026');
+  assert.ok(extras.packs.wk_nobel.length >= 40 && extras.packs.mo_wc26.length >= 60);
+  assert.ok(COLLECTORS.some((c) => c.event === 'week-nobel-2026') && COLLECTORS.some((c) => c.event === 'month-wc-2026'));
 });
