@@ -1711,5 +1711,17 @@
   "err.advent.over": "The Advent calendar is over.",
   "err.advent.locked": "This box is not open yet. Be patient!",
   "lock.advent.title": "The Advent calendar is for members",
-  "lock.advent.text": "🎅 Christmas magic awaits! Create your free account to open your first bauble and join the great Quizellige Christmas challenge."
+  "lock.advent.text": "🎅 Christmas magic awaits! Create your free account to open your first bauble and join the great Quizellige Christmas challenge.",
+  "adv.e.emoji": "Emoji",
+  "adv.e.question": "Question",
+  "adv.e.good": "Correct answer",
+  "adv.e.bad": "Wrong answer",
+  "adv.e.translations": "English and Spanish translations",
+  "adv.e.save": "Save",
+  "adv.e.reset": "Back to the original",
+  "adv.e.modified": "Day edited",
+  "adv.e.saved": "Saved ✔",
+  "adv.e.error": "Could not save: check that each question has 4 different answers.",
+  "adv.e.hint": "The first answer is the correct one (players see them shuffled). An empty translation uses the French. Changes apply to the next games.",
+  "adv.e.rewards": "Sticker milestones"
 }

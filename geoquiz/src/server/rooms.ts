@@ -1,5 +1,6 @@
 // Moteur de jeu : salles (solo, duel, multijoueur), manches, scores, reconnexion.
 // Le serveur fait autorité : il tire les questions, vérifie les réponses et compte les points.
+import type { Names } from '../shared/protocol';
 import { adventToday } from '../shared/advent';
 import {
   BATTLE_LIVES, DEFAULT_SETTINGS, LANGS, LIMITS, type TeamScore, type ClientMsg, type Lang, type PlayerRound, type PublicPlayer,
@@ -12,7 +13,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, customQuestions, dailyQuestions, adventQuestions, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -37,6 +38,8 @@ export const config: {
   addChallengeResult: (code: string, e: ChallengeEntry) => Promise<{ by: string; results: ChallengeEntry[] } | null>;
   /** Révisions : questions à revoir aujourd'hui pour ce compte. */
   loadReview: (accountToken: string) => Promise<{ c: string; t: string; z: string }[]>;
+  /** Calendrier de l'Avent : questions modifiées depuis l'administration (null : banque d'origine). */
+  loadAdvent: (day: number) => Promise<{ tier: number; q: Names; a: Names[]; e?: string }[] | null>;
   /** Copie durable des médias trouvés sur Wikimedia (photos, sons), par jeu. */
   loadMedia: (group: string) => Promise<MediaSnapshot | null>;
   saveMedia: (group: string, snap: MediaSnapshot) => Promise<void>;
@@ -44,7 +47,7 @@ export const config: {
   gmResult: (live: { season: string; div: GmDivision; stage: GmStage }, ranking: { token: string; name: string; score: number }[]) => Promise<void>;
 } = {
   gmResult: async () => {},
-  loadReview: async () => [], loadMedia: async () => null, saveMedia: async () => {},
+  loadReview: async () => [], loadAdvent: async () => null, loadMedia: async () => null, saveMedia: async () => {},
   maxPlayers: 50, loadQuiz: async () => null, recordGame: async () => null,
   createChallenge: async () => null, loadChallenge: async () => null, addChallengeResult: async () => null,
 };
@@ -283,6 +286,7 @@ export class Room {
   /** Révisions : jeton du compte, et questions chargées. */
   reviewToken?: string;
   reviewItems?: { c: string; t: string; z: string }[];
+  adventLoaded?: number;
   /** Devoir de classe joué (« CODE:id ») et tournoi du vendredi. */
   assignment?: string;
   tournament?: boolean;
@@ -649,6 +653,12 @@ export class Room {
         if (media === 'monuments' || media === 'stadiums') { setMediaOff(media, true); return this.start(); }
         this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'photos.unavailable' });
       });
+      return;
+    }
+    if (this.settings.category === 'advent' && this.adventLoaded !== this.settings.advent) {
+      const day = this.settings.advent ?? 1;
+      const go = (qs: Awaited<ReturnType<typeof config.loadAdvent>>) => { setAdventOverride(day, qs); this.adventLoaded = day; this.start(); };
+      config.loadAdvent(day).then(go).catch(() => go(null));
       return;
     }
     if (this.settings.category === 'review' && !this.reviewItems) {

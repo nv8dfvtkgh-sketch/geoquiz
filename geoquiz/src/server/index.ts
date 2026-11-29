@@ -70,6 +70,7 @@ config.createChallenge = (c) => accounts.createChallenge(c);
 config.loadChallenge = (code) => accounts.challengeData(code);
 config.addChallengeResult = (code, e) => accounts.addChallengeResult(code, e);
 config.loadReview = (token) => accounts.reviewDue(token);
+config.loadAdvent = (day) => accounts.adventEditQuestions(day);
 config.gmResult = (live, ranking) => accounts.gmLive(live, ranking);
 // Copie des médias Wikimedia trouvés (photos, sons) : la partie démarre même si Wikimedia ne répond plus.
 config.loadMedia = async (group) => { try { return JSON.parse(fs.readFileSync(path.join(STORE, `media-${group.replace(/\W/g, '')}.json`), 'utf8')); } catch { return null; } };

@@ -1727,3 +1727,28 @@ test('Semaine Prix Nobel (7-13 déc.) et Challenge du mois Coupe du monde 2026 (
   assert.ok(extras.packs.wk_nobel.length >= 40 && extras.packs.mo_wc26.length >= 60);
   assert.ok(COLLECTORS.some((c) => c.event === 'week-nobel-2026') && COLLECTORS.some((c) => c.event === 'month-wc-2026'));
 });
+
+test("Calendrier de l'Avent : modifications depuis l'administration", async () => {
+  const { AccountService } = await import('../src/server/accounts');
+  const { adventQuestions, setAdventOverride } = await import('../src/server/categories');
+  const store = new Map<string, unknown>();
+  const kv = { get: async (k: string) => (store.has(k) ? structuredClone(store.get(k)) : undefined) as any, put: async (k: string, v: unknown) => { store.set(k, structuredClone(v)); }, delete: async (k: string) => { store.delete(k); }, list: async (p: string) => [...store.keys()].filter((k) => k.startsWith(p)) };
+  const svc = new AccountService(kv, () => Date.parse('2026-12-02T10:00:00Z'));
+  const n = (fr: string) => ({ fr, en: fr, es: fr });
+  const qs = Array.from({ length: 10 }, (_, i) => ({ tier: 1, q: n(`Question ${i} ?`), a: [n(`Bonne ${i}`), n('B'), n('C'), n('D')] }));
+  await assert.rejects(() => svc.adventEditSave({ day: 2, questions: qs.slice(0, 9) }));
+  await assert.rejects(() => svc.adventEditSave({ day: 2, questions: [...qs.slice(0, 9), { tier: 1, q: n('x'), a: [n('A'), n('A'), n('C'), n('D')] }] }));
+  await svc.adventEditSave({ day: 2, theme: { e: '🗺️', n: n('Voyage') }, questions: qs });
+  await svc.adventEditSave({ steps: [5, 10, 15, 20] });
+  assert.equal((await svc.adventThemes())[1].n.fr, 'Voyage');
+  assert.equal((await svc.adventSteps())[0].n, 5);
+  const edited = await svc.adventEditQuestions(2);
+  setAdventOverride(2, edited);
+  const drawn = adventQuestions(2);
+  assert.equal(drawn.length, 10);
+  assert.ok(drawn[0].prompt?.fr?.startsWith('Question') || JSON.stringify(drawn[0]).includes('Question 0'));
+  assert.ok(drawn[0].check(drawn[0].revealOption!));
+  await svc.adventEditSave({ day: 2, theme: null, questions: null });
+  setAdventOverride(2, await svc.adventEditQuestions(2));
+  assert.ok(!JSON.stringify(adventQuestions(2)[0]).includes('Question 0'));
+});

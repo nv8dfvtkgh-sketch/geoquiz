@@ -3,7 +3,7 @@
 // Node, Durable Object « AccountsDO » sur Cloudflare). Tout ce qui rapporte des points est
 // calculé ici, à partir des résultats que la salle envoie : le navigateur ne peut pas tricher.
 import { ADVENT_THEMES } from './advent-themes';
-import { ADVENT_PODIUM, ADVENT_STEPS, ADVENT_YEAR, adventPoints, adventSticker, adventToday } from '../shared/advent';
+import { cleanAdventEdit, type AdventEdit, ADVENT_PODIUM, ADVENT_STEPS, ADVENT_YEAR, adventPoints, adventSticker, adventToday } from '../shared/advent';
 import type { KV } from './quizzes';
 import { gmCalendar, prevSeason } from './gm';
 import { GM_DIVISIONS, GM_LIVE, gmDivisionsFor, gmSemiSpots, type GmDivision, type GmStage } from '../shared/gm';
@@ -689,7 +689,8 @@ export class AccountService {
       const give = (id: string) => { if (!a.album![id]) { a.album![id] = 1; stickers.push(id); } };
       give(adventSticker(day));
       const done = Object.keys(row.d).length;
-      for (const st of ADVENT_STEPS) if (done >= st.n) give(st.id);
+      const steps = await this.adventSteps();
+      for (const st of steps) if (done >= st.n) give(st.id);
     }
     const rank = adventRanking(board).findIndex(([id]) => id === a.id) + 1;
     return { day, pts, late, replay, total: row.pts, rank, done: Object.keys(row.d).length, stickers };
@@ -717,7 +718,8 @@ export class AccountService {
     const row = (id: string, v: AdventRow, i: number) => ({ rank: i + 1, p: v.p, av: v.av, c: v.c, pts: v.pts, ms: v.ms, n: Object.keys(v.d).length, me: !!a && id === a.id });
     return {
       today, day, players: general.length, signedIn: !!a,
-      themes: ADVENT_THEMES.slice(0, open).map((t, i) => ({ day: i + 1, e: t.e, n: t.n })),
+      themes: (await this.adventThemes()).slice(0, open).map((t, i) => ({ day: i + 1, e: t.e, n: t.n })),
+      steps: (await this.adventSteps()).map((x) => x.n),
       me: a ? {
         days: mine?.d ?? {}, pts: mine?.pts ?? 0, ms: mine?.ms ?? 0, rank: rankG || null, dayRank: rankD || null,
         done: mine ? Object.keys(mine.d).length : 0, correct: mine ? Object.values(mine.d).reduce((t, x) => t + x.ok, 0) : 0,
@@ -727,6 +729,36 @@ export class AccountService {
     };
   }
 
+  /** Modifications de l'administration (thèmes, questions, paliers). */
+  async adventEdit(): Promise<AdventEdit> { return (await this.kv.get<AdventEdit>(`adv:edit:${ADVENT_YEAR}`)) ?? {}; }
+  async adventThemes() {
+    const e = await this.adventEdit();
+    return ADVENT_THEMES.map((t, i) => e.themes?.[i + 1] ?? t);
+  }
+  async adventSteps() {
+    const e = await this.adventEdit();
+    return ADVENT_STEPS.map((s, i) => ({ ...s, n: Number.isInteger(e.steps?.[i]) ? e.steps![i] : s.n }));
+  }
+  /** Questions modifiées d'une case (null : banque d'origine). */
+  async adventEditQuestions(day: number) { return (await this.adventEdit()).questions?.[day] ?? null; }
+  async adventEditSave(b: any) {
+    const e = await this.adventEdit();
+    if (Array.isArray(b?.steps)) {
+      const s = b.steps.map((x: any) => Math.round(Number(x)));
+      if (s.length !== 4 || s.some((x: number) => !(x >= 1 && x <= 24))) throw new AccountError('advent.badEdit');
+      e.steps = s;
+    }
+    if (b?.day !== undefined) {
+      const day = Number(b.day);
+      const c = cleanAdventEdit(day, b);
+      if (!c) throw new AccountError('advent.badEdit');
+      if (c.theme !== undefined) { e.themes ??= {}; if (c.theme) e.themes[day] = c.theme; else delete e.themes[day]; }
+      if (c.questions !== undefined) { e.questions ??= {}; if (c.questions) e.questions[day] = c.questions; else delete e.questions[day]; }
+    }
+    await this.kv.put(`adv:edit:${ADVENT_YEAR}`, e);
+    return e;
+  }
+
   /** Administration : classement complet et participation par case. */
   async adventAdmin() {
     const board = (await this.kv.get<Record<string, AdventRow>>(`adv:${ADVENT_YEAR}`)) ?? {};
@@ -734,7 +766,7 @@ export class AccountService {
       const rows = Object.values(board).map((v) => v.d[i + 1]).filter(Boolean);
       return { day: i + 1, players: rows.length, official: rows.filter((x) => !x.l).length, avg: rows.length ? Math.round((rows.reduce((t, x) => t + x.ok, 0) / rows.length) * 10) / 10 : 0 };
     });
-    return { today: adventToday(this.now()), players: Object.keys(board).length, days, themes: ADVENT_THEMES, general: adventRanking(board).map(([, v], i) => ({ rank: i + 1, p: v.p, c: v.c, pts: v.pts, ms: v.ms, n: Object.keys(v.d).length })) };
+    return { today: adventToday(this.now()), players: Object.keys(board).length, days, themes: await this.adventThemes(), edit: await this.adventEdit(), general: adventRanking(board).map(([, v], i) => ({ rank: i + 1, p: v.p, c: v.c, pts: v.pts, ms: v.ms, n: Object.keys(v.d).length })) };
   }
 
   /** Classement du défi du jour : bonnes réponses, puis le plus rapide. */
@@ -1314,6 +1346,7 @@ export async function accountRoute(
       if (!adminOk) return { status: 401, json: { error: 'admin.denied' } };
       if (path === '/api/admin/stats' && method === 'GET') return { status: 200, json: await svc.adminStats() };
       if (path === '/api/admin/stats/advent-board' && method === 'GET') return { status: 200, json: await svc.adventAdmin() };
+      if (path === '/api/admin/stats/advent-edit' && method === 'POST') return { status: 200, json: await svc.adventEditSave(await body()) };
       const m = path.match(/^\/api\/admin\/stats\/([a-z_0-9]{2,24})$/);
       if (m && method === 'GET') return { status: 200, json: await svc.adminGameQuestions(m[1]) };
       return null;

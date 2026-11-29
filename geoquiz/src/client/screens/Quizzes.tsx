@@ -969,12 +969,90 @@ function AdventAdmin({ pwd }: { pwd: string }) {
         <button type="button" className="btn primary" onClick={demo}>▶️ {t('adv.a.demo')}</button>
       </div>
       <p className="muted small">{t('adv.a.demoHint')}</p>
-      {prev ? (
-        <div className="adv-admin-q">
-          <p><strong>{prev.theme?.e} {nm(prev.theme?.n)}</strong></p>
-          <ol>{prev.questions.map((q: any) => <li key={q.id}><span className={`st-tier t${q.tier}`}>{[t('diff.easy'), t('diff.medium'), t('diff.hard')][q.tier - 1]}</span> {q.q.fr}<br /><strong>✔ {q.a[0].fr}</strong> <span className="muted">· {q.a.slice(1).map((x: any) => x.fr).join(' · ')}</span></li>)}</ol>
-        </div>
-      ) : <div className="loading" />}
+      {prev ? <AdventEditor key={day} day={day} pwd={pwd} original={prev} edit={data.edit} onSaved={(e) => setData({ ...data, edit: e, themes: data.themes.map((x: any, i: number) => e.themes?.[i + 1] ?? (i + 1 === day ? prev.theme : x)) })} /> : <div className="loading" />}
+      <AdventSteps pwd={pwd} steps={data.edit?.steps} onSaved={(e) => setData({ ...data, edit: e })} />
+    </div>
+  );
+}
+
+type AdvQ = { tier: 1 | 2 | 3; q: Record<string, string>; a: Record<string, string>[]; e?: string };
+/** Modifier une case : thème et 10 questions (bonne réponse en premier), en français, anglais et espagnol. */
+function AdventEditor({ day, pwd, original, edit, onSaved }: { day: number; pwd: string; original: any; edit: any; onSaved: (e: any) => void }) {
+  const { t } = useApp();
+  const auth = { Authorization: `Bearer ${pwd}` };
+  const base = () => ({
+    theme: structuredClone(edit?.themes?.[day] ?? original.theme),
+    questions: structuredClone((edit?.questions?.[day] ?? original.questions.map((q: any) => ({ tier: q.tier, q: q.q, a: q.a, e: q.emoji })))) as AdvQ[],
+  });
+  const [d, setD] = useState(base);
+  const [msg, setMsg] = useState('');
+  const changed = !!(edit?.themes?.[day] || edit?.questions?.[day]);
+  const upd = (f: (x: typeof d) => void) => setD((x) => { const y = structuredClone(x); f(y); return y; });
+  const save = async (body: any) => {
+    setMsg('');
+    const r = await api('/api/admin/stats/advent-edit', { headers: auth, body } as never);
+    if (r.ok) { onSaved(r.data); setMsg(t('adv.e.saved')); } else setMsg(t('adv.e.error'));
+  };
+  const L = ['fr', 'en', 'es'];
+  return (
+    <div className="adv-edit">
+      <div className="adv-edit-theme">
+        <label>{t('adv.e.emoji')} <input value={d.theme.e} onChange={(e) => upd((x) => { x.theme.e = e.target.value; })} maxLength={8} size={3} /></label>
+        {L.map((l) => <label key={l}>{t('adv.h.theme')} ({l.toUpperCase()}) <input value={d.theme.n[l] ?? ''} onChange={(e) => upd((x) => { x.theme.n[l] = e.target.value; })} /></label>)}
+      </div>
+      <ol className="adv-edit-qs">
+        {d.questions.map((q, i) => (
+          <li key={i}>
+            <div className="adv-edit-row">
+              <select value={q.tier} onChange={(e) => upd((x) => { x.questions[i].tier = Number(e.target.value) as 1 | 2 | 3; })}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{[t('diff.easy'), t('diff.medium'), t('diff.hard')][n - 1]}</option>)}
+              </select>
+              <input className="adv-edit-e" value={q.e ?? ''} onChange={(e) => upd((x) => { x.questions[i].e = e.target.value; })} maxLength={8} size={3} aria-label={t('adv.e.emoji')} />
+              <input className="adv-edit-q" value={q.q.fr} onChange={(e) => upd((x) => { x.questions[i].q.fr = e.target.value; })} aria-label={t('adv.e.question')} />
+            </div>
+            <div className="adv-edit-answers">
+              {q.a.map((a, k) => <input key={k} className={k === 0 ? 'good' : ''} value={a.fr} onChange={(e) => upd((x) => { x.questions[i].a[k].fr = e.target.value; })} aria-label={k === 0 ? t('adv.e.good') : t('adv.e.bad')} placeholder={k === 0 ? t('adv.e.good') : t('adv.e.bad')} />)}
+            </div>
+            <details>
+              <summary>{t('adv.e.translations')}</summary>
+              {['en', 'es'].map((l) => (
+                <div key={l} className="adv-edit-tr">
+                  <input value={q.q[l] ?? ''} onChange={(e) => upd((x) => { x.questions[i].q[l] = e.target.value; })} placeholder={`${t('adv.e.question')} (${l.toUpperCase()})`} />
+                  {q.a.map((a, k) => <input key={k} className={k === 0 ? 'good' : ''} value={a[l] ?? ''} onChange={(e) => upd((x) => { x.questions[i].a[k][l] = e.target.value; })} placeholder={`${k === 0 ? t('adv.e.good') : t('adv.e.bad')} (${l.toUpperCase()})`} />)}
+                </div>
+              ))}
+            </details>
+          </li>
+        ))}
+      </ol>
+      <div className="adv-edit-actions">
+        <button type="button" className="btn primary" onClick={() => save({ day, theme: d.theme, questions: d.questions })}>💾 {t('adv.e.save')}</button>
+        {changed && <button type="button" className="btn ghost" onClick={() => { save({ day, theme: null, questions: null }).then(() => setD({ theme: structuredClone(original.theme), questions: original.questions.map((q: any) => ({ tier: q.tier, q: structuredClone(q.q), a: structuredClone(q.a), e: q.emoji })) })); }}>↩️ {t('adv.e.reset')}</button>}
+        {changed && <span className="muted small">{t('adv.e.modified')}</span>}
+        {msg && <span role="status">{msg}</span>}
+      </div>
+      <p className="muted small">{t('adv.e.hint')}</p>
+    </div>
+  );
+}
+
+/** Paliers des autocollants (nombre de cases terminées). */
+function AdventSteps({ pwd, steps, onSaved }: { pwd: string; steps?: number[]; onSaved: (e: any) => void }) {
+  const { t } = useApp();
+  const [s, setS] = useState<number[]>(steps ?? [6, 12, 18, 24]);
+  const [msg, setMsg] = useState('');
+  const names = ['🍪', '⛄', '🦌', '🎅'];
+  const save = async () => {
+    const r = await api('/api/admin/stats/advent-edit', { headers: { Authorization: `Bearer ${pwd}` }, body: { steps: s } } as never);
+    if (r.ok) { onSaved(r.data); setMsg(t('adv.e.saved')); } else setMsg(t('adv.e.error'));
+  };
+  return (
+    <div className="adv-edit">
+      <h3>{t('adv.e.rewards')}</h3>
+      <div className="adv-edit-steps">
+        {s.map((n, i) => <label key={i}>{names[i]} <input type="number" min={1} max={24} value={n} onChange={(e) => setS(s.map((x, k) => (k === i ? Number(e.target.value) : x)))} /> {t('adv.a.done').toLowerCase()}</label>)}
+      </div>
+      <div className="adv-edit-actions"><button type="button" className="btn primary" onClick={save}>💾 {t('adv.e.save')}</button>{msg && <span role="status">{msg}</span>}</div>
     </div>
   );
 }

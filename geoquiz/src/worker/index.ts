@@ -285,6 +285,7 @@ export class RoomDO {
     config.loadChallenge = (code) => acct('challenge/load', { code });
     config.addChallengeResult = (code, e) => acct('challenge/result', { code, e });
     config.loadReview = async (token) => (await acct<{ c: string; t: string; z: string }[]>('review', { token })) ?? [];
+    config.loadAdvent = async (day) => (await acct<any>('advent/questions', { day })) ?? null;
     config.loadMedia = (group) => acct('media/get', { group });
     config.saveMedia = async (group, snap) => { await acct('media/put', { group, snap }); };
     config.gmResult = async (live, ranking) => { await acct('gm/live', { live, ranking }); };
@@ -458,6 +459,10 @@ export class AccountsDO {
       const list: unknown[] = [];
       for (let i = 0; i < head.parts; i++) list.push(...((await st.get<unknown[]>(`media:${g}:${i}`)) ?? []));
       return json({ at: head.at, [head.kind]: list });
+    }
+    if (url.hostname === 'accounts' && url.pathname === '/internal/advent/questions') {
+      const b = (await request.json()) as { day: number };
+      return json(await this.svc.adventEditQuestions(Number(b.day)));
     }
     if (url.hostname === 'accounts' && url.pathname === '/internal/review') {
       const b = (await request.json()) as { token: string };

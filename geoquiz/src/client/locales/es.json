@@ -1711,5 +1711,17 @@
   "err.advent.over": "El calendario de Adviento ha terminado.",
   "err.advent.locked": "Esta casilla aún no está abierta. ¡Paciencia!",
   "lock.advent.title": "El calendario de Adviento es para miembros",
-  "lock.advent.text": "🎅 ¡La magia de la Navidad te espera! Crea gratis tu cuenta para abrir tu primera bola y participar en el gran reto navideño de Quizellige."
+  "lock.advent.text": "🎅 ¡La magia de la Navidad te espera! Crea gratis tu cuenta para abrir tu primera bola y participar en el gran reto navideño de Quizellige.",
+  "adv.e.emoji": "Emoji",
+  "adv.e.question": "Pregunta",
+  "adv.e.good": "Respuesta correcta",
+  "adv.e.bad": "Respuesta incorrecta",
+  "adv.e.translations": "Traducciones inglés y español",
+  "adv.e.save": "Guardar",
+  "adv.e.reset": "Volver al original",
+  "adv.e.modified": "Casilla modificada",
+  "adv.e.saved": "Guardado ✔",
+  "adv.e.error": "No se pudo guardar: comprueba que cada pregunta tiene 4 respuestas distintas.",
+  "adv.e.hint": "La primera respuesta es la correcta (se mezclan para los jugadores). Una traducción vacía usa el francés. Los cambios se aplican a las próximas partidas.",
+  "adv.e.rewards": "Hitos de pegatinas"
 }

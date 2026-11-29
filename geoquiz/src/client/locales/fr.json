@@ -1711,5 +1711,17 @@
   "err.advent.over": "Le calendrier de l'Avent est terminé.",
   "err.advent.locked": "Cette case n'est pas encore ouverte. Patience !",
   "lock.advent.title": "Le calendrier de l'Avent est réservé aux membres",
-  "lock.advent.text": "🎅 La magie de Noël vous attend ! Créez gratuitement votre compte pour ouvrir votre première boule et participer au grand challenge de Noël Quizellige."
+  "lock.advent.text": "🎅 La magie de Noël vous attend ! Créez gratuitement votre compte pour ouvrir votre première boule et participer au grand challenge de Noël Quizellige.",
+  "adv.e.emoji": "Émoji",
+  "adv.e.question": "Question",
+  "adv.e.good": "Bonne réponse",
+  "adv.e.bad": "Mauvaise réponse",
+  "adv.e.translations": "Traductions anglais et espagnol",
+  "adv.e.save": "Enregistrer",
+  "adv.e.reset": "Revenir à l'original",
+  "adv.e.modified": "Case modifiée",
+  "adv.e.saved": "Enregistré ✔",
+  "adv.e.error": "Impossible d'enregistrer : vérifie que chaque question a 4 réponses différentes.",
+  "adv.e.hint": "La première réponse est la bonne (l'ordre est mélangé pour les joueurs). Une traduction vide reprend le français. Les changements s'appliquent aux prochaines parties.",
+  "adv.e.rewards": "Paliers des autocollants"
 }

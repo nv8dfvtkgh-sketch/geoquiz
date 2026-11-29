@@ -884,8 +884,14 @@ export function adventPreview(day: number) {
   const qs = (extras.packs[adventPack(day)] ?? []).slice().sort((a, b) => a.tier - b.tier || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
   return { day, theme: ADVENT_THEMES[day - 1], questions: qs.map((q) => ({ id: q.id, tier: q.tier, emoji: q.emoji, q: q.q, a: q.a })) };
 }
+/** Questions modifiées depuis l'administration : elles remplacent la banque pour cette case. */
+export function setAdventOverride(day: number, qs: { tier: number; q: Names; a: Names[]; e?: string }[] | null) {
+  const key = `${adventPack(day)}e`;
+  if (!qs?.length) { delete extras.packs[key]; return; }
+  extras.packs[key] = qs.map((x, i) => ({ id: `${key}-${i}`, tier: x.tier, q: x.q, a: x.a, emoji: x.e || ADVENT_THEMES[day - 1]?.e })) as any;
+}
 export function adventQuestions(day: number): InternalQuestion[] {
-  const pack = adventPack(day);
+  const pack = extras.packs[`${adventPack(day)}e`]?.length ? `${adventPack(day)}e` : adventPack(day);
   const qs = (extras.packs[pack] ?? []).slice().sort((a, b) => a.tier - b.tier || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1])).slice(0, 10);
   const rnd = seeded(`advent:${pack}`);
   const world = zones.get('world')!;
