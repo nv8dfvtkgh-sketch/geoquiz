@@ -505,15 +505,15 @@ function Presenter({ q }: { q: QuestionMsg }) {
   );
 }
 
-/** « Question suivante » : passe tout seul après 4 s, avec une barre qui se remplit.
+/** « Question suivante » : passe tout seul après 3 s, avec une barre qui se remplit.
  *  Un toucher avance tout de suite. */
 function AutoNext({ label, onGo }: { label: string; onGo: () => void }) {
-  const [left, setLeft] = useState(4);
+  const [left, setLeft] = useState(3);
   const done = useRef(false);
   const go = () => { if (done.current) return; done.current = true; onGo(); };
   useEffect(() => {
     const iv = setInterval(() => setLeft((n) => n - 1), 1000);
-    const to = setTimeout(go, 4000);
+    const to = setTimeout(go, 3000);
     return () => { clearInterval(iv); clearTimeout(to); };
   }, []);
   return (

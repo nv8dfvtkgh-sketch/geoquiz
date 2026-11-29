@@ -2304,7 +2304,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .auto-next { position: relative; overflow: hidden; min-width: 220px; padding-bottom: 14px; }
 .auto-next::before, .auto-next-bar { content: ''; position: absolute; left: 14px; right: 14px; bottom: 7px; height: 4px; border-radius: 2px; }
 .auto-next::before { background: #ffffff4d; }
-.auto-next-bar { background: #fff; transform-origin: left; animation: fx-fill 4s linear forwards; }
+.auto-next-bar { background: #fff; transform-origin: left; animation: fx-fill 3s linear forwards; }
 [dir='rtl'] .auto-next-bar { transform-origin: right; }
 @media (prefers-reduced-motion: reduce) {
   .setup, .options .opt, .fx-ripple, .fx-float { animation: none; }
