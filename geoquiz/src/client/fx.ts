@@ -1,7 +1,8 @@
+import { calmPref } from './comfort';
 // Petites animations d'interface : éclats d'étoiles sur une bonne réponse, etc.
 // Rien ne se joue si l'appareil demande moins d'animations.
 
-export const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+export const calm = () => { try { return calmPref() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 /** Étoiles qui jaillissent du centre d'un élément puis s'effacent. */
 export function burst(el: Element | null | undefined, chars = ['✨', '⭐', '🎉', '💫'], count = 14) {

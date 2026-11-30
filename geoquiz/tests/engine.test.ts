@@ -75,7 +75,7 @@ test('saisie tolérante', () => {
 test('aucune question ne contient la réponse', async () => {
   for (const z of zones.values()) if (z.region) await ensureRegion(z.region.iso);
   for (const cat of Object.keys(CATEGORIES)) {
-    if (['custom', 'daily', 'review', 'board', 'bac', 'brands'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
+    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));

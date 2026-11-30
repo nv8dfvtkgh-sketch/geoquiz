@@ -20,6 +20,7 @@ function nextGame(cat: string): string | null {
 }
 import { ChallengeShare } from '../Challenge';
 import { api } from '../account';
+import { LEVEL_PICKS, adjustLevel, levelFromPlacement, myLevel, setLevel, startExpress } from '../level';
 import type { RecapItem } from '../../shared/protocol';
 
 export function Final() {
@@ -48,6 +49,7 @@ export function Final() {
     const daily = room.settings.category === 'daily';
     const next = nextGame(room.settings.category);
     if (room.settings.category === 'survival') return <SurvivalEnd correct={correct} total={total} fx={fx} />;
+    if (room.settings.category === 'express' || room.settings.category === 'placement') return <ExpressEnd fx={fx} />;
     if (room.settings.category === 'gm') {
       const me = room.players.find((p) => p.id === s.you);
       return (
@@ -307,4 +309,44 @@ function CountUp({ to, children }: { to: number; children: (n: number) => string
     return () => cancelAnimationFrame(raf);
   }, [to]);
   return <>{children(n)}</>;
+}
+
+/** Fin de partie express (5 questions) ou du test de niveau (6 questions) : niveau, et des jeux à essayer. */
+function ExpressEnd({ fx }: { fx: React.ReactNode }) {
+  const { t, s, leave, openGame, name, lang, fail } = useApp();
+  const f = s.finished!;
+  const room = s.room!;
+  const placement = room.settings.category === 'placement';
+  const ok = f.recap.map((r) => !!r.results.find((x) => x.id === s.you)?.correct);
+  const correct = ok.filter(Boolean).length;
+  const [res] = useState(() => {
+    const before = myLevel() ?? 'easy';
+    const after = placement ? levelFromPlacement(ok) : adjustLevel(before, correct, ok.length);
+    setLevel(after);
+    return { before, after };
+  });
+  // Express : on propose les jeux des questions réussies ; test : les jeux du niveau trouvé.
+  const liked = [...new Set(f.recap.filter((_, i) => ok[i]).map((r) => r.cat).filter((c): c is string => !!c))];
+  const picks = (placement ? LEVEL_PICKS[res.after] : [...liked, ...LEVEL_PICKS[res.after]]).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+  const go = (fn: () => void) => { leave(); setTimeout(fn, 60); };
+  return (
+    <div className="final panel final-solo">
+      {fx}
+      <div className="final-top">
+        <p className="survival-big" aria-hidden="true">{placement ? '🧭' : '⚡'}</p>
+        <h1>{t('final.scoreOf', { c: correct, n: ok.length })}</h1>
+        <p className="ex-level">{placement ? t('pl.result', { level: t(`diff.${res.after}`) }) : res.after !== res.before ? t(['easy', 'medium', 'hard'].indexOf(res.after) > ['easy', 'medium', 'hard'].indexOf(res.before) ? 'ex.up' : 'ex.down', { level: t(`diff.${res.after}`) }) : t('ex.same', { level: t(`diff.${res.after}`) })}</p>
+      </div>
+      <div className="final-actions">
+        <button type="button" className="btn primary big" onClick={() => go(() => startExpress(name, lang).then(fail))}>⚡ {t('ex.again')}</button>
+      </div>
+      {picks.length > 0 && (
+        <div className="ex-picks">
+          <h2>{placement ? t('pl.picks') : t('ex.picks')}</h2>
+          {picks.map((id) => <button type="button" key={id} className="ex-pick" onClick={() => go(() => openGame(id))}><span>{t(`cat.${id}`)}</span><small>{t(`game.${id}`)}</small></button>)}
+        </div>
+      )}
+      <Recap />
+    </div>
+  );
 }

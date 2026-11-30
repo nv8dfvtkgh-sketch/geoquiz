@@ -33,6 +33,7 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
   const label = t(q.promptKey, q.params);
   return (
     <div className="prompt" key={q.index} data-cat={q.category}>
+      <p className="sr" aria-live="polite">{t('play.question', { i: q.index + 1, n: q.total })} : {label}{q.params.name ? ` ${q.params.name}` : ''}</p>
       <ReadAloud q={q} label={label} />
       <div className="prompt-text">
         {q.params.name ? (<><p className="ask">{label}</p><h1 dir="auto" className={q.category === 'emoji' ? 'rebus' : q.category === 'truefalse' || q.params.name.length > 40 ? 'long' : ''}>{q.params.name}</h1></>) : <h1 dir="auto">{label}</h1>}
@@ -163,6 +164,15 @@ function Play({ q }: { q: QuestionMsg }) {
 
   // Entraînement solo : après la réponse, un toucher n'importe où passe à la suite.
   const tapNext = solo && !!fb?.done && s.room!.settings.soloMode !== 'timed';
+  // Clavier : Entrée ou espace pour passer à la question suivante.
+  useEffect(() => {
+    if (!tapNext) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target as Element)?.closest?.('button, a, input, textarea, select')) { e.preventDefault(); send({ t: 'next' }); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tapNext]);
   const answer = (value: string) => {
     if (locked || fb?.tried.includes(value)) return;
     send({ t: 'answer', q: q.index, value });
@@ -252,6 +262,20 @@ function Progress({ q }: { q: QuestionMsg }) {
 function Options({ q, chosen, correctId, wrongId, onPick, hidden, gain }: { q: QuestionMsg; chosen?: string; correctId?: string; wrongId?: string; onPick?: (v: string) => void; hidden?: string[]; gain?: string }) {
   const flags = q.options!.some((o) => o.flag);
   const box = useRef<HTMLDivElement>(null);
+  // Clavier : touches 1 à 6 (ou A à F) pour choisir une réponse.
+  useEffect(() => {
+    if (!onPick) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element)?.closest?.('input, textarea, select, [contenteditable]')) return;
+      const i = /^[1-9]$/.test(e.key) ? +e.key - 1 : /^[a-fA-F]$/.test(e.key) && q.kind === 'mcq' && !q.letters ? e.key.toLowerCase().charCodeAt(0) - 97 : -1;
+      const o = q.options![i];
+      if (!o || hidden?.includes(o.id)) return;
+      e.preventDefault();
+      onPick(o.id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onPick, q.index, hidden?.join()]);
   // Bonne réponse de ma part : la case « saute » et des étoiles jaillissent.
   useEffect(() => {
     if (!correctId || chosen !== correctId) return;
@@ -266,7 +290,8 @@ function Options({ q, chosen, correctId, wrongId, onPick, hidden, gain }: { q: Q
         // 50/50 : les réponses retirées restent à leur place, barrées.
         if (hidden?.includes(o.id) && !cls) return <button type="button" key={o.id} className="opt gone" disabled aria-hidden="true" style={{ '--i': i } as React.CSSProperties}><span>{o.label}</span></button>;
         return (
-          <button type="button" key={o.id} className={`opt ${cls}`} disabled={!onPick && !cls} onClick={() => onPick?.(o.id)} style={{ '--i': i } as React.CSSProperties}>
+          <button type="button" key={o.id} className={`opt ${cls}`} disabled={!onPick && !cls} onClick={() => onPick?.(o.id)} style={{ '--i': i } as React.CSSProperties} aria-keyshortcuts={String(i + 1)} aria-label={o.label ? `${i + 1}. ${o.label}` : undefined}>
+            <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>
             {o.flag && <FlagImg token={o.flag} />}
             {o.label && (!o.flag || q.category === 'higher') && <span dir="auto" className={o.flag ? 'opt-sub' : ''}>{o.label}</span>}
           </button>

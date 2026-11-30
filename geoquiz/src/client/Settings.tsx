@@ -1,6 +1,7 @@
 // Panneau de réglages unique (bouton avatar en haut) : compte, langue, style, son, voix, avis.
 import { Avatar } from './screens/Collect';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadComfort, saveComfort, type Comfort } from './comfort';
 import { createPortal } from 'react-dom';
 import { UI_LANGS, LIMITS, type Lang } from '../shared/protocol';
 import { FeedbackForm } from './Feedback';
@@ -34,11 +35,18 @@ export function SettingsButton() {
 }
 
 function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const { t, lang, setLang, look, setLook, me, go, name, setName, s } = useApp();
+  const { t, lang, setLang, look, setLook, me, go, name, setName, s, send } = useApp();
   const [muted, setM] = useState(isMuted());
   const [auto, setAuto] = useState(autoRead());
   const [view, setView] = useState<'main' | 'feedback'>('main');
   const [editName, setEditName] = useState(false);
+  const [cf, setCf] = useState<Comfort>(loadComfort);
+  const setC = (patch: Partial<Comfort>) => {
+    const n = { ...cf, ...patch }; setCf(n); saveComfort(n);
+    if (patch.pace && s.room && s.room.kind !== 'solo') send({ t: 'pace', f: patch.pace });
+  };
+  // Échap ferme le panneau (clavier).
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const inGame = s.screen === 'game' || s.screen === 'lobby';
   const nav = (to: 'profile' | 'signin') => { onClose(); go(to); window.scrollTo(0, 0); };
   return (
@@ -89,6 +97,23 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
                 <Switch on={auto} label={t('settings.readAloud')} onChange={(v) => { setAuto(v); setAutoRead(v); }} />
               </div>
             )}
+            <h3 className="set-h">{t('cf.title')}</h3>
+            <div className="set-row">
+              <span>{t('cf.text')}</span>
+              <div className="seg-mini" role="radiogroup" aria-label={t('cf.text')}>
+                {([0, 1, 2] as const).map((n) => <button type="button" key={n} role="radio" aria-checked={cf.text === n} aria-label={t(`cf.text${n}`)} className={cf.text === n ? 'on' : ''} onClick={() => setC({ text: n })} style={{ fontSize: `${0.85 + n * 0.15}rem` }}>A{'+'.repeat(n)}</button>)}
+              </div>
+            </div>
+            <div className="set-row"><span>{t('cf.legible')}<small>{t('cf.legibleHint')}</small></span><Switch on={cf.legible} label={t('cf.legible')} onChange={(v) => setC({ legible: v })} /></div>
+            <div className="set-row"><span>{t('cf.contrast')}</span><Switch on={cf.contrast} label={t('cf.contrast')} onChange={(v) => setC({ contrast: v })} /></div>
+            <div className="set-row"><span>{t('cf.calm')}<small>{t('cf.calmHint')}</small></span><Switch on={cf.calm} label={t('cf.calm')} onChange={(v) => setC({ calm: v })} /></div>
+            <div className="set-row"><span>{t('cf.marks')}<small>{t('cf.marksHint')}</small></span><Switch on={cf.marks} label={t('cf.marks')} onChange={(v) => setC({ marks: v })} /></div>
+            <div className="set-row">
+              <span>{t('cf.pace')}<small>{t('cf.paceHint')}</small></span>
+              <div className="seg-mini" role="radiogroup" aria-label={t('cf.pace')}>
+                {([1, 1.5, 2] as const).map((n) => <button type="button" key={n} role="radio" aria-checked={cf.pace === n} className={cf.pace === n ? 'on' : ''} onClick={() => setC({ pace: n })}>{n === 1 ? t('cf.pace1') : `× ${String(n).replace('.', lang === 'en' ? '.' : ',')}`}</button>)}
+              </div>
+            </div>
             <button type="button" className="set-row link" onClick={() => setView('feedback')}><span>💬 {t('fb.link')}</span><span>›</span></button>
           </>
         )}

@@ -1404,6 +1404,35 @@ const dailyCat: Category = {
   make() { throw new Error('défi du jour : voir dailyQuestions'); },
 };
 
+// ------------------------------------------------------------------ partie express et test de niveau
+// Express : 5 questions de jeux différents, au niveau du joueur. Test de niveau : 6 questions de plus en plus dures.
+export const EXPRESS_GAMES = ['flags', 'capitals', 'countries', 'emoji', 'food', 'sport', 'space', 'animals', 'monuments', 'silhouettes', 'cinema', 'football', 'currencies', 'languages'];
+const PLACEMENT: { game: string; d: Difficulty }[] = [
+  { game: 'flags', d: 'easy' }, { game: 'capitals', d: 'easy' }, { game: 'countries', d: 'medium' },
+  { game: 'capitals', d: 'medium' }, { game: 'flags', d: 'hard' }, { game: 'capitals', d: 'hard' },
+];
+export function expressQuestions(kind: 'express' | 'placement', difficulty: Difficulty, count: number, rnd: () => number, langs: Lang[] = [], kids = false): InternalQuestion[] {
+  const world = zones.get('world')!;
+  const plan = kind === 'placement' ? PLACEMENT : shuffle(EXPRESS_GAMES, rnd).slice(0, Math.max(1, Math.min(count, 10))).map((game) => ({ game, d: difficulty }));
+  const out: InternalQuestion[] = [];
+  const used = new Set<string>();
+  for (const { game, d } of plan) {
+    const cat = CATEGORIES[game];
+    if (!cat) continue;
+    const hidden = hiddenFor(game, langs, kids);
+    const pool = cat.pool(world, d, 30).filter((t) => !hidden.has(t) && !used.has(`${game}:${t}`));
+    if (!pool.length) continue;
+    const t = pool[Math.floor(rnd() * pool.length)];
+    used.add(`${game}:${t}`);
+    const q = cat.make(t, 'mcq', world, rnd);
+    if (q.map?.map === 'world') q.map = { ...q.map, active: q.map.active.filter((x) => x === t || !countries[x]?.dependency) };
+    out.push(q);
+  }
+  return out;
+}
+const expressCat: Category = { id: 'express', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('express'); } };
+const placementCat: Category = { ...expressCat, id: 'placement' };
+
 // ------------------------------------------------------------------ quiz créés (« Crée ton quiz »)
 // Les questions viennent du quiz chargé par la salle (voir rooms.ts, customQuestions) ;
 // cette entrée sert au catalogue et à la validation des réglages.
@@ -1673,7 +1702,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, expressCat, placementCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

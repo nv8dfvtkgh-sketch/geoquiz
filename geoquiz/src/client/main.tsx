@@ -1,4 +1,6 @@
 import { initInstall } from './install';
+import { applyComfort } from './comfort';
+applyComfort();
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 

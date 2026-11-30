@@ -1,5 +1,6 @@
 // Connexion temps réel : un WebSocket par partie (/ws/<CODE>), ou /ws/quick pour le jumelage.
 // Reconnexion automatique et reprise de sa place grâce au jeton reçu à l'entrée dans la partie.
+import { pacePref } from './comfort';
 import { savedAuth } from './account';
 import { markDailyDone } from './dailyLock';
 import type { ClientMsg, CreateRoomReq, Lang, ServerMsg } from '../shared/protocol';
@@ -61,7 +62,12 @@ export class Net {
     ws.onmessage = (e) => {
       let msg: ServerMsg;
       try { msg = JSON.parse(e.data); } catch { return; }
-      if (msg.t === 'joined') { saveSession({ code: msg.room.code, token: msg.token }); this.solo = msg.room.kind === 'solo'; this.kind = msg.room.kind; this.category = msg.room.settings.category; }
+      if (msg.t === 'joined') {
+        saveSession({ code: msg.room.code, token: msg.token }); this.solo = msg.room.kind === 'solo'; this.kind = msg.room.kind; this.category = msg.room.settings.category;
+        // Temps adapté : le serveur donne plus de temps à ce joueur (et calcule ses points de rapidité sur ce temps).
+        const f = pacePref();
+        if (f !== 1 && msg.room.kind !== 'solo') ws.send(JSON.stringify({ t: 'pace', f }));
+      }
       if (msg.t === 'room') this.category = msg.room.settings.category;
       if (msg.t === 'finished') rememberSeen(this.category, msg.recap.map((x) => x.target ?? '').filter(Boolean));
       // Partie solo dont les images ou les sons n'ont pas pu être chargés : on la quitte (retour au réglage).
@@ -109,7 +115,7 @@ export function lastGame(): CreateRoomReq['settings'] | null {
   try { return JSON.parse(localStorage.getItem('gq.last') ?? 'null'); } catch { return null; }
 }
 export async function createGame(req: CreateRoomReq, name: string, lang: Lang): Promise<string | null> {
-  if (!req.challenge && !req.assignment && !['custom', 'daily', 'review', 'event', 'week', 'month', 'gm', 'ev_davis', 'ev_f1', 'ev_percy', 'ev_percy_fan', 'advent'].includes(req.settings.category)) {
+  if (!req.challenge && !req.assignment && !['custom', 'daily', 'review', 'event', 'week', 'month', 'gm', 'express', 'placement', 'ev_davis', 'ev_f1', 'ev_percy', 'ev_percy_fan', 'advent'].includes(req.settings.category)) {
     try { localStorage.setItem('gq.last', JSON.stringify(req.settings)); } catch { /* stockage indisponible */ }
   }
   // Anti-répétition : les questions déjà vues dans ce jeu sur cet appareil.

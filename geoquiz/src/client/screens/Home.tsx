@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { placementOffered, skipPlacement, startExpress, startPlacement } from '../level';
 import { useBrands } from '../brands';
 import { AdventCard } from './Advent';
 import { adventVisible } from '../../shared/advent';
@@ -57,6 +58,20 @@ function Welcome() {
   );
 }
 
+type Filter = 'short' | 'friends' | 'kids' | 'guest' | 'new';
+const SHORT = new Set(['globle', 'capword', 'compass', 'connex', 'intrus', 'topten', 'borders', 'cards', 'colorflag', 'trivia', 'daily']);
+const PARTY = new Set(['bac', 'trivia', 'pin', 'higher', 'emoji', 'cinema', 'football', 'flags', 'capitals']);
+const KIDS = new Set(['animals', 'food', 'flags', 'countries', 'emoji', 'dinos', 'space', 'body', 'tables', 'calc', 'vocab', 'roadsigns', 'cards', 'colorflag', 'memory', 'ttt', 'hello', 'monuments', 'silhouettes', 'truefalse', 'c4', 'dots', 'nature', 'sounds']);
+/** Filtres rapides de l'accueil. */
+const FILTERS: Record<Filter, (g: GameDef, family: string, signedIn: boolean) => boolean> = {
+  short: (g) => SHORT.has(g.id) || (!g.screen && !['review', 'survival', 'whereami'].includes(g.id)),
+  friends: (g, f) => f === 'duels' || PARTY.has(g.id),
+  kids: (g) => KIDS.has(g.id),
+  guest: (g, _f, signedIn) => signedIn || !ACCOUNT_GAMES.has(g.id),
+  new: (g) => isFresh(g),
+};
+const FAM_EMOJI: Record<string, string> = { geo: '🌍', duels: '🎉', world: '🧭', culture: '🎨', screens: '🎬', school: '🎓', sport: '⚽' };
+
 /** Pastille « Nouveau » : seulement pendant les 14 jours qui suivent la sortie. */
 const isFresh = (g: GameDef) => !!g.fresh && Date.now() < Date.parse(g.fresh) + 7 * 864e5;
 const fold = (x: string) => x.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -66,7 +81,9 @@ function Games() {
   const [code, setCode] = useState(s.joinCode ?? '');
   const [joinOpen, setJoinOpen] = useState(!!s.joinCode);
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const [fam, setFam] = useState<string | null>(null);
+  const [placement, setPlacement] = useState(placementOffered);
   const last = useMemo(() => lastGame(), []);
   // Ancien joueur sans pseudo : un pseudo d'invité, modifiable dans les réglages.
   useEffect(() => { if (!name.trim()) setName(t('home.guestName', { n: 100 + Math.floor(Math.random() * 900) })); }, []);
@@ -92,7 +109,9 @@ function Games() {
   const tintOf = new Map(families.flatMap((f) => f.games.map((g) => [g.id, f.tint] as const)).reverse());
   const top = popular.map((id) => families.flatMap((f) => f.games).find((g) => g.id === id && !g.soon)).filter((g): g is GameDef => !!g).filter((g, i, a) => a.indexOf(g) === i).slice(0, 8);
   const q = fold(query.trim());
-  const found = q ? families.flatMap((f) => f.games.filter((g) => !g.soon && fold(`${t(`cat.${g.id}`)} ${t(`game.${g.id}`)}`).includes(q)).map((g) => ({ g, tint: f.tint }))) : [];
+  const seen = new Set<string>();
+  const found = q || filter ? families.flatMap((f) => f.games.filter((g) => !g.soon && (!q || fold(`${t(`cat.${g.id}`)} ${t(`game.${g.id}`)}`).includes(q)) && (!filter || FILTERS[filter](g, f.id, !!me))).map((g) => ({ g, tint: f.tint }))).filter(({ g }) => !seen.has(g.id) && !!seen.add(g.id)) : [];
+  const famOpen = fam ? families.find((f) => f.id === fam) : undefined;
 
   const tile = (g: GameDef, tint: string) => (
     <button type="button" key={g.id} className={`tile ${tint} ${g.soon ? 'soon' : ''}`} onClick={() => pick(g)} aria-disabled={g.soon || undefined} title={t(`game.${g.id}`)}>
@@ -141,13 +160,58 @@ function Games() {
         </button>
       )}
 
+      <label className="search search-top">
+        <span className="sr">{t('home.search')}</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></g></svg>
+        <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setFam(null); }} placeholder={t('home.searchPlaceholder')} />
+      </label>
+      <div className="filter-chips" role="group" aria-label={t('home.filters')}>
+        {(Object.keys(FILTERS) as Filter[]).map((k) => (
+          <button type="button" key={k} className={`fchip ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} onClick={() => { setFilter(filter === k ? null : k); setFam(null); }}>{t(`home.f.${k}`)}</button>
+        ))}
+      </div>
+
+      {q || filter ? (
+        <section className="family" aria-live="polite">
+          <div className="family-head"><h2>{t('home.results', { n: found.length })}</h2><button type="button" className="text-btn" onClick={() => { setQuery(''); setFilter(null); }}>{t('home.clearFilters')}</button></div>
+          {found.length ? <div className="tiles">{found.map(({ g, tint }) => tile(g, tint))}</div> : <p className="muted">{t('home.noResult')}</p>}
+        </section>
+      ) : famOpen ? (
+        <section className="family">
+          <div className="family-head">
+            <button type="button" className="back-chip" onClick={() => { setFam(null); window.scrollTo(0, 0); }}>‹ {t('home.allFamilies')}</button>
+          </div>
+          <h2 className="fam-title"><span aria-hidden="true">{FAM_EMOJI[famOpen.id]}</span> {t(`family.${famOpen.id}`)}</h2>
+          <div className="tiles">
+            {famOpen.id === 'geo' && (
+              <button type="button" className="tile hub-tile" onClick={() => { go('geo'); window.scrollTo(0, 0); }} title={t('hub.cta')}>
+                <span className="hub-art" aria-hidden="true">🗺️</span>
+                <span className="tile-name">{t('home.hubTile')}</span>
+              </button>
+            )}
+            {famOpen.games.map((g) => tile(g, famOpen.tint))}
+          </div>
+        </section>
+      ) : (
+        <>
+          {placement && (
+            <div className="placement-card">
+              <span className="placement-ic" aria-hidden="true">🧭</span>
+              <div className="placement-text"><strong>{t('pl.title')}</strong><small>{t('pl.sub')}</small></div>
+              <div className="placement-actions">
+                <button type="button" className="btn primary" onClick={() => startPlacement(name, lang).then(fail)}>{t('pl.go')}</button>
+                <button type="button" className="text-btn" onClick={() => { skipPlacement(); setPlacement(false); }}>{t('pl.skip')}</button>
+              </div>
+            </div>
+          )}
+          <div className="start-row">
       {last && lastDef ? (
         <button type="button" className="continue-card" onClick={() => createGame({ kind: 'solo', settings: last }, name, lang).then(fail)}>
           <span className="continue-ic"><Icon name={lastDef.icon} size={26} /></span>
           <span className="continue-text"><strong>{t('home.continue')}</strong><small>{[t(`cat.${last.category}`), zoneLabel, t(`diff.${last.difficulty}`)].filter(Boolean).join(' · ')}</small></span>
           <span className="continue-go">{t('home.play')}</span>
         </button>
-      ) : !me && (
+            ) : !me && (
         // Invité qui débute : on lance un jeu ouvert à tous (le défi du jour demande un compte).
         <button type="button" className="continue-card" onClick={() => openGame('flags')}>
           <span className="continue-ic"><Icon name="flag" size={26} /></span>
@@ -156,18 +220,23 @@ function Games() {
         </button>
       )}
 
-      {adventVisible() && <AdventCard />}
+            <button type="button" className="express-card" onClick={() => startExpress(name, lang).then(fail)}>
+              <span className="express-ic" aria-hidden="true">⚡</span>
+              <span className="continue-text"><strong>{t('ex.title')}</strong><small>{t('ex.sub')}</small></span>
+            </button>
+          </div>
 
-      {/* Défis : du jour, de la semaine (s'il n'est pas dans « En direct »), du mois — en cartes côte à côte. */}
-      <div className="challenge-row">
-        <button type="button" className="ch-card daily" onClick={() => openGame('daily')}>
+          <section className="promo" aria-label={t('home.featured')}>
+            <div className="promo-rail">
+              {adventVisible() && <div className="promo-slide wide"><AdventCard compact /></div>}
+        <button type="button" className="promo-slide ch-card daily" onClick={() => openGame('daily')}>
           <span className="ch-emoji" aria-hidden="true">{theme?.emoji ?? '📅'}</span>
           <strong>{t('cat.daily')}</strong>
           <small>{doneToday ? t('daily.doneTitle') : theme ? theme.names[lang] : t('game.daily')}</small>
           <span className="ch-go">{!me ? '🔒' : doneToday ? '✅' : t('home.play')}</span>
         </button>
         {week && (
-          <button type="button" className="ch-card week" onClick={() => openGame('week')}>
+          <button type="button" className="promo-slide ch-card week" onClick={() => openGame('week')}>
             <span className="ch-emoji" aria-hidden="true">{week.emoji}</span>
             <strong>{week.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
             <small>{t('week.label')}{weekCol ? ` · ${haveCol ? t('col.won') : t('col.toWin')}` : ''}</small>
@@ -175,75 +244,61 @@ function Games() {
           </button>
         )}
         {month && (
-          <button type="button" className="ch-card month" onClick={() => openGame('month')}>
+          <button type="button" className="promo-slide ch-card month" onClick={() => openGame('month')}>
             <span className="ch-emoji" aria-hidden="true">{month.emoji}</span>
             <strong>{month.names[lang].replace(/^[^:]*:\s*/, '')}</strong>
             <small>{t('month.label')}{monthCol ? ` · ${haveMonthCol ? t('col.won') : t('month.colToWin', { date: new Date(month.end!).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { day: 'numeric', month: 'short' }) })}` : ''}</small>
             <span className="ch-go">{me ? t('home.play') : '🔒'}</span>
           </button>
         )}
-      </div>
+              {liveFor(evs).length > 0 && <div className="promo-slide wide live-slide"><LiveBlock /></div>}
+            </div>
+          </section>
 
-      <LiveBlock />
+          <div className="quick-row">
+            <button type="button" className={`quick ${joinOpen ? 'on' : ''}`} onClick={() => setJoinOpen(!joinOpen)}><span aria-hidden="true">🔗</span><span><strong>{t('home.joinShort')}</strong><small>{t('home.joinHint')}</small></span></button>
+            <button type="button" className="quick" onClick={() => (!me ? askAccount('duel') : last ? createGame({ kind: 'duel', settings: last }, name, lang).then(fail) : openGame('flags'))}>{!me && <Lock title={t('lock.badge')} />}<span aria-hidden="true">⚔️</span><span><strong>{t('home.duelShort')}</strong><small>{last ? t(`cat.${last.category}`) : t('home.duelHint')}</small></span></button>
+          </div>
+          {joinOpen && (
+            <form className="join" onSubmit={join}>
+              <label htmlFor="join-code" className="sr">{t('home.code')}</label>
+              <input id="join-code" className="code-input" value={code} autoFocus
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+                placeholder="ABC234" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+              <button className="btn primary" disabled={code.length !== 6}>{t('home.joinBtn')}</button>
+            </form>
+          )}
 
-      <div className="quick-row">
-        <button type="button" className={`quick ${joinOpen ? 'on' : ''}`} onClick={() => setJoinOpen(!joinOpen)}><span aria-hidden="true">🔗</span><span><strong>{t('home.joinShort')}</strong><small>{t('home.joinHint')}</small></span></button>
-        <button type="button" className="quick" onClick={() => (!me ? askAccount('duel') : last ? createGame({ kind: 'duel', settings: last }, name, lang).then(fail) : openGame('flags'))}>{!me && <Lock title={t('lock.badge')} />}<span aria-hidden="true">⚔️</span><span><strong>{t('home.duelShort')}</strong><small>{last ? t(`cat.${last.category}`) : t('home.duelHint')}</small></span></button>
-      </div>
-      {joinOpen && (
-        <form className="join" onSubmit={join}>
-          <label htmlFor="join-code" className="sr">{t('home.code')}</label>
-          <input id="join-code" className="code-input" value={code} autoFocus
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-            placeholder="ABC234" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
-          <button className="btn primary" disabled={code.length !== 6}>{t('home.joinBtn')}</button>
-        </form>
-      )}
 
-      <HomeworkCard />
+          <HomeworkCard />
 
-      <label className="search">
-        <span className="sr">{t('home.search')}</span>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></g></svg>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('home.searchPlaceholder')} />
-      </label>
-
-      {q ? (
-        found.length ? <div className="tiles">{found.map(({ g, tint }) => tile(g, tint))}</div> : <p className="muted">{t('home.noResult')}</p>
-      ) : (
-        <>
           {top.length >= 3 && (
             <section className="family row-family popular-row">
-              <div className="family-head"><h2>🔥 {t('home.popular')}</h2></div>
+              <div className="family-head"><h2>✨ {t('home.forYou')}</h2></div>
               <div className="tiles-row">{top.map((g) => tile(g, tintOf.get(g.id) ?? ''))}</div>
             </section>
           )}
-          {families.map((f) => {
-            const games = f.games;
-            const expanded = !!open[f.id];
-            return (
-              <section key={f.id} className="family row-family">
-                <div className="family-head">
-                  <h2>{t(`family.${f.id}`)}</h2>
-                  {games.length > 2 && <button type="button" className="text-btn" onClick={() => setOpen({ ...open, [f.id]: !expanded })}>{expanded ? t('home.less') : t('home.seeAll', { n: games.length })}</button>}
-                </div>
-                <div className={expanded ? 'tiles' : 'tiles-row'}>
-                  {f.id === 'geo' && (
-                    <button type="button" className="tile hub-tile" onClick={() => { go('geo'); window.scrollTo(0, 0); }} title={t('hub.cta')}>
-                      <span className="hub-art" aria-hidden="true">🗺️</span>
-                      <span className="tile-name">{t('home.hubTile')}</span>
-                    </button>
-                  )}
-                  {games.map((g) => tile(g, f.tint))}
-                </div>
-              </section>
-            );
-          })}
-          <section className="family row-family">
-            <div className="family-head"><h2>{t('family.mine')}</h2></div>
-            <div className="tiles-row">
-              <button type="button" className="tile tint-sage" onClick={() => openQuiz('myquizzes')}><Icon name="plus" /><span className="tile-name">{t('cat.create')}</span></button>
-              <button type="button" className="tile tint-sage" onClick={() => { go('print'); window.scrollTo(0, 0); }}><span className="hub-art" aria-hidden="true">🖨️</span><span className="tile-name">{t('print.title')}</span></button>
+
+          <section className="family">
+            <div className="family-head"><h2>{t('home.allFamilies')}</h2></div>
+            <div className="fam-grid">
+              {families.map((f) => (
+                <button type="button" key={f.id} className={`fam-card ${f.tint}`} onClick={() => { setFam(f.id); window.scrollTo(0, 0); }}>
+                  <span className="fam-emoji" aria-hidden="true">{FAM_EMOJI[f.id] ?? '🎲'}</span>
+                  <span className="fam-name">{t(`family.${f.id}`)}</span>
+                  <span className="fam-n">{t('home.gamesN', { n: f.games.filter((g) => !g.soon).length })}</span>
+                </button>
+              ))}
+              <button type="button" className="fam-card tint-sage" onClick={() => openQuiz('myquizzes')}>
+                <span className="fam-emoji" aria-hidden="true">✏️</span>
+                <span className="fam-name">{t('cat.create')}</span>
+                <span className="fam-n">{t('home.mineSub')}</span>
+              </button>
+              <button type="button" className="fam-card tint-sage" onClick={() => { go('print'); window.scrollTo(0, 0); }}>
+                <span className="fam-emoji" aria-hidden="true">🖨️</span>
+                <span className="fam-name">{t('print.title')}</span>
+                <span className="fam-n">{t('home.printSub')}</span>
+              </button>
             </div>
           </section>
         </>

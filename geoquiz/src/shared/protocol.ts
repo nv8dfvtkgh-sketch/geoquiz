@@ -117,6 +117,7 @@ export interface PublicPlayer {
   team?: number; // mode équipes
   lives?: number; // Battle Royale
   out?: boolean; // Battle Royale : éliminé
+  pace?: number; // temps adapté : 1,5 ou 2 fois plus de temps pour ce joueur
 }
 
 export interface TeamScore { id: number; score: number; size: number }
@@ -225,6 +226,7 @@ export interface RecapItem {
   /** Énoncé (clé de traduction et paramètres), pour pouvoir signaler une question. */
   pk?: string;
   pp?: Record<string, string | number>;
+  cat?: string; // jeu d'origine de la question (partie express, test de niveau)
   results: PlayerRound[];
 }
 
@@ -258,6 +260,7 @@ export type ClientMsg =
   | { t: 'team'; team: number }
   | { t: 'bet'; q: number; pct: number }
   | { t: 'react'; e: number }
+  | { t: 'pace'; f: number }
   | { t: 'bmove'; move: import('./boards').Move }
   | { t: 'banswer'; value: string }
   | { t: 'leave' }

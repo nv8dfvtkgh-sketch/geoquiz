@@ -13,7 +13,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, brandQuestions, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, brandQuestions, expressQuestions, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -74,7 +74,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands';
+export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -96,6 +96,7 @@ interface Member {
   lives?: number;
   outAt?: number; // Battle Royale : numéro de la question où le joueur a été éliminé
   auth?: string; // jeton du compte joueur (progression)
+  pace?: number; // temps adapté (1,5 ou 2) : son chrono et ses points de rapidité sont calculés sur son temps
   pickTeam?: number; // équipe choisie dans la salle d'attente
   shield?: boolean; // coffre « bouclier » : protégé du prochain vol
   bet?: number; // mise finale (en points)
@@ -167,6 +168,8 @@ export function validSettings(s: any): Settings | null {
     wager: !!s.wager,
     ...(cat.id === 'bac' ? { bac: cleanBac(s.bac) } : {}),
     ...(cat.id === 'gm' ? gmClean(s) : {}),
+    ...(cat.id === 'placement' ? { count: 6, qtype: 'mcq' as const, difficulty: 'medium' as const } : {}),
+    ...(cat.id === 'express' ? { qtype: 'mcq' as const, count: clamp(s.count, 3, 10, 5) } : {}),
     ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
     ...(cat.id === 'board' ? { board: BOARD_GAMES.includes(s.board) ? s.board : 'ttt', theme: BOARD_THEMES[s.theme] ? s.theme : 'geo' } : {}),
   };
@@ -190,6 +193,7 @@ export function drawQuestions(settings: Settings, rnd: () => number = Math.rando
   if (settings.category === 'daily') return dailyQuestions();
   // Calendrier de l'Avent : jamais une case pas encore ouverte (même en changeant les réglages d'une salle).
   if (settings.category === 'advent') { const d = settings.advent ?? 1; return d <= Math.min(adventToday(), 24) ? adventQuestions(d) : []; }
+  if (settings.category === 'express' || settings.category === 'placement') return expressQuestions(settings.category, settings.difficulty, settings.count, rnd, langs, kids);
   if (settings.category === 'survival') return survivalQuestions(rnd);
   if (settings.category === 'trivia') return triviaQuestions(rnd, avoid);
   if (settings.category === 'gm') return gmQuestions(settings.gm?.div ?? 'college', settings.count, rnd, avoid);
@@ -439,14 +443,14 @@ export class Room {
     if (this.board) return this.sendBoard(m);
     if (this.bac) return conn.send({ t: 'bac', view: this.bac.viewFor(m.id) });
     if (this.state === 'question' && this.round) {
-      conn.send({ t: 'question', q: this.questionFor(m.lang) });
+      conn.send({ t: 'question', q: this.questionFor(m.lang, m) });
       const a = this.round.answers.get(m.id);
       if (a && (a.attempts || a.done)) {
         conn.send({ t: 'feedback', q: this.qIndex, correct: a.correct, attemptsLeft: this.round.q.attempts - a.attempts, done: a.done, points: a.points, value: a.answer ?? '', reveal: a.done && this.kind === 'solo' ? this.revealFor(m.lang) : undefined });
       }
       this.sendProgress();
     } else if (this.state === 'reveal' && this.round && this.lastReveal) {
-      conn.send({ t: 'question', q: this.questionFor(m.lang) });
+      conn.send({ t: 'question', q: this.questionFor(m.lang, m) });
       conn.send({ t: 'reveal', q: this.qIndex, reveal: this.revealFor(m.lang), results: this.lastReveal.results, players: this.publicPlayers(), next: null, teams: this.teamScores(), battle: this.lastBattle, chests: this.lastChests });
       if (this.betting && !this.betting.done) conn.send({ t: 'wager', q: this.betting.q, category: this.questions[this.betting.q].category, ms: Math.max(0, this.betting.until - Date.now()), bets: Object.fromEntries(this.betting.pct) });
     } else if (this.state === 'finished') {
@@ -514,7 +518,7 @@ export class Room {
     return this.players()
       .map((p) => ({
         id: p.id, name: p.name, score: Math.round(p.score), connected: !!p.conn, lang: p.lang, streak: p.streak,
-        team: p.team, lives: p.lives, out: p.lives !== undefined ? p.lives <= 0 : undefined,
+        team: p.team, lives: p.lives, out: p.lives !== undefined ? p.lives <= 0 : undefined, pace: p.pace,
         rank: p.lives !== undefined ? [p.lives > 0 ? 1 : 0, p.lives, p.outAt ?? 0] : [0, 0, 0],
       }))
       // Battle Royale : les survivants d'abord, puis les derniers éliminés ; ensuite les points.
@@ -624,6 +628,10 @@ export class Room {
         else if (msg.a === 'next' && (m.role === 'player' || isHost)) { if (m.role === 'player') g.next(m.id); else g.nextRound(); }
         break;
       }
+      case 'pace':
+        // Temps adapté (confort) : 1, 1,5 ou 2 fois le temps, pris en compte à la question suivante.
+        if ([1, 1.5, 2].includes(msg.f) && m.role === 'player') { m.pace = msg.f === 1 ? undefined : msg.f; this.broadcastRoom(); }
+        break;
       case 'react': {
         // Réactions : emojis d'une liste fixe, pas plus d'une toutes les 0,7 s par joueur.
         const now = Date.now();
@@ -843,15 +851,16 @@ export class Room {
     if (q.aidIso) tok(q.aidIso);
     if (q.imageRef) flagTokens[q.imageRef] = this.flagToken(q.imageRef);
     for (const o of q.options ?? []) if (o.flagIso) tok(o.flagIso);
+    const slowest = Math.max(1, ...this.players().map((p) => p.pace ?? 1));
     this.round = {
-      q, sentAt: now, deadline: timed ? now + this.settings.timeLimit * 1000 : null,
+      q, sentAt: now, deadline: timed ? now + this.settings.timeLimit * 1000 * slowest : null,
       answers: new Map(), msgByLang: {}, revealByLang: {}, flagTokens,
     };
     this.state = 'question';
     this.broadcastRoom();
-    this.broadcast((m) => ({ t: 'question', q: this.questionFor(m.lang) }));
+    this.broadcast((m) => ({ t: 'question', q: this.questionFor(m.lang, m) }));
     this.sendProgress();
-    if (timed) this.timer = setTimeout(() => this.endRound(), this.settings.timeLimit * 1000 + GRACE_MS);
+    if (timed) this.timer = setTimeout(() => this.endRound(), this.settings.timeLimit * 1000 * slowest + GRACE_MS);
   }
 
   // ---------------------------------------------------------------- Petit Bac
@@ -1021,11 +1030,16 @@ export class Room {
   }
 
   /** Question traduite, sans la réponse. */
-  questionFor(lang: Lang): QuestionMsg {
+  /** Fin du temps d'un joueur : celle de la manche, réduite pour ceux qui n'ont pas demandé plus de temps. */
+  limitOf(m?: Member) { return this.settings.timeLimit * 1000 * (m?.pace ?? 1); }
+  deadlineOf(m?: Member) { const r = this.round!; return r.deadline ? r.sentAt + this.limitOf(m) : null; }
+  questionFor(lang: Lang, m?: Member): QuestionMsg {
     const r = this.round!;
-    const remaining = r.deadline ? Math.max(0, r.deadline - Date.now()) : null;
+    const dl = this.deadlineOf(m);
+    const remaining = dl ? Math.max(0, dl - Date.now()) : null;
+    const timeLimit = r.deadline ? this.limitOf(m) : null;
     const cached = r.msgByLang[lang];
-    if (cached) return { ...cached, remaining };
+    if (cached) return { ...cached, remaining, timeLimit };
     const q = r.q;
     const noHelp = this.settings.difficulty === 'hard';
     const msg: QuestionMsg = {
@@ -1053,7 +1067,7 @@ export class Room {
       sign: q.sign,
       options: q.options?.map((o) => ({ id: o.id, label: o.label ? localize(o.label, lang) : undefined, flag: o.flagIso ? r.flagTokens[o.flagIso] : undefined })),
       attempts: q.attempts,
-      timeLimit: r.deadline ? this.settings.timeLimit * 1000 : null,
+      timeLimit,
       remaining,
       endsIn: this.gmEndsAt ? Math.max(0, this.gmEndsAt - Date.now()) : undefined,
     };
@@ -1082,7 +1096,8 @@ export class Room {
     const r = this.round;
     if (!r || this.state !== 'question' || qi !== this.qIndex) return;
     const now = Date.now();
-    if (r.deadline && now > r.deadline + GRACE_MS) return;
+    const dl = this.deadlineOf(m);
+    if (dl && now > dl + GRACE_MS) return;
     let a = r.answers.get(m.id);
     if (!a) { a = { attempts: 0, done: false, correct: false, points: 0, timeMs: null, credit: 0 }; r.answers.set(m.id, a); }
     if (a.done) return;
@@ -1099,7 +1114,7 @@ export class Room {
       a.timeMs = now - r.sentAt;
       a.credit = r.q.grade ? g.credit : ok ? [1, 0.5, 0.25][a.attempts - 1] ?? 0.25 : 0;
       if (a.credit > 0) {
-        const limit = this.settings.timeLimit * 1000;
+        const limit = this.limitOf(m);
         const speed = r.deadline ? Math.max(0, 1 - Math.min(a.timeMs, limit) / limit) : 1;
         a.points = Math.round((500 + 500 * speed) * a.credit);
       }
@@ -1242,7 +1257,7 @@ export class Room {
   finishedMsg(lang: Lang): ServerMsg {
     const recap: RecapItem[] = this.recap.map((x, i) => ({
       index: i, label: localize(x.q.answer, lang), results: x.results, target: x.q.target,
-      pk: x.q.promptKey, pp: { ...(x.q.extraParams ?? {}), ...(x.q.promptName ? { name: localize(x.q.promptName, lang) } : {}) },
+      cat: x.q.category, pk: x.q.promptKey, pp: { ...(x.q.extraParams ?? {}), ...(x.q.promptName ? { name: localize(x.q.promptName, lang) } : {}) },
     }));
     let solo;
     if (this.kind === 'solo') {

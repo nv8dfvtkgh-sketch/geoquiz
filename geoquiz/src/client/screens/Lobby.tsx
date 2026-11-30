@@ -47,6 +47,7 @@ export function Lobby() {
             {room.players.map((p) => (
               <li key={p.id} className={p.connected ? '' : 'offline'}>
                 <span className="pname" dir="auto">{p.name}</span>
+                {p.pace && <span className="pace-chip" title={t('cf.pace')}>⏱️ {t('lobby.pace', { n: String(p.pace).replace('.', ',') })}</span>}
                 <span className="tags">
                   {p.id === room.hostId && <em>{t('lobby.host')}</em>}
                   {p.id === s.you && <em>{t('lobby.you')}</em>}
