@@ -263,6 +263,19 @@ export class QuizService {
     await this.kv.delete(`logo:${id}`);
   }
   /** Public : nombre de logos par catégorie et logos utilisés comme icône de case. */
+  /** Collection : logos jouables dans l'ordre des niveaux (20 par niveau). Les premiers importés d'abord, mélangés par paquets de 100. */
+  async collection() {
+    const h = (s: string) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
+    const list = (await this.logos()).filter((l) => !l.named || l.country).sort((a, b) => a.added - b.added || a.id.localeCompare(b.id));
+    const order = (xs: LogoMeta[]) => xs.map((l, i) => ({ l, k: Math.floor(i / 100) * 2 ** 32 + h(l.id) })).sort((a, b) => a.k - b.k).map((x) => x.l);
+    // Les logos sans nom écrit (« Quelle est cette marque ? ») sont répartis régulièrement dans tous les niveaux.
+    const sym = order(list.filter((l) => !l.named)), wrd = order(list.filter((l) => l.named));
+    const ranked: LogoMeta[] = [];
+    for (let i = 0, j = 0; i < sym.length || j < wrd.length;) {
+      if (j >= wrd.length || (i < sym.length && i / sym.length <= j / wrd.length)) ranked.push(sym[i++]); else ranked.push(wrd[j++]);
+    }
+    return { logos: ranked.map((l) => ({ id: l.id, n: l.name, c: l.cat, ...(l.named ? { w: 1 } : {}), ...(l.country ? { co: l.country } : {}) })) };
+  }
   async brandsInfo() {
     const list = await this.logos();
     const cats: Record<string, number> = {};
@@ -321,10 +334,11 @@ export async function quizRoute(
     }
 
     if (path === '/api/brands' && method === 'GET') return { status: 200, json: await svc.brandsInfo() };
+    if (path === '/api/brands/collection' && method === 'GET') return { status: 200, json: await svc.collection() };
     m = path.match(/^\/api\/brand-logo\/([A-Za-z0-9]{10})$/);
     if (m && method === 'GET') {
-      // Seuls les logos choisis comme icône de case sont publics (les autres restent des réponses de quiz).
-      if (!(await svc.logos()).some((x) => x.id === m![1] && x.tile)) return { status: 404 };
+      // La Collection (jeu solo par niveaux) montre tous les logos ; les parties chronométrées passent par des jetons de salle.
+      if (!(await svc.logos()).some((x) => x.id === m![1])) return { status: 404 };
       const img = await svc.logoImage(m[1]);
       return img ? { status: 200, image: img } : { status: 404 };
     }

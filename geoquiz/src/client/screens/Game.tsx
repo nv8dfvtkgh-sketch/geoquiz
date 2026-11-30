@@ -309,7 +309,7 @@ function TypeBox({ disabled, onSubmit, numeric }: { disabled: boolean; onSubmit:
 }
 
 /** Marques : cases à remplir avec les lettres proposées, comme dans les jeux de logos. Envoi automatique quand tout est rempli. */
-function LetterBox({ letters, disabled, wrong, solved, onSubmit }: { letters: NonNullable<QuestionMsg['letters']>; disabled: boolean; wrong: boolean; solved?: string; onSubmit: (v: string) => void }) {
+export function LetterBox({ letters, disabled, wrong, solved, onSubmit }: { letters: NonNullable<QuestionMsg['letters']>; disabled: boolean; wrong: boolean | number; solved?: string; onSubmit: (v: string) => void }) {
   const { t } = useApp();
   const size = letters.slots.reduce((a, b) => a + b, 0);
   const given = letters.given ?? [];

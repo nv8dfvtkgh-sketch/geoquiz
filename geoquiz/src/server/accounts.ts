@@ -83,6 +83,7 @@ interface Account {
   id: string;
   pseudo: string;
   pass?: { salt: string; hash: string; iter: number }; // absent : compte créé avec Google / Facebook
+  logoq?: { f: Record<string, 1 | 2>; s: number; p: Record<string, number> }; // Marques du monde : Collection
   oauth?: Partial<Record<Provider, string>>; // identifiant chez le fournisseur
   age: AgeGroup;
   email?: string;
@@ -698,6 +699,21 @@ export class AccountService {
 
   /** Vue du calendrier : mes cases, classement général et classement d'une case.
    *  Les thèmes des cases pas encore ouvertes ne sont jamais envoyés. */
+  /** Collection de logos : logos trouvés (1 = du premier coup, 2 = ensuite), pièces dépensées, étoiles par pays. Fusion sans retour en arrière. */
+  async logoProgress(a: Account, b: any) {
+    const q = (a.logoq ??= { f: {}, s: 0, p: {} });
+    const f = b?.f && typeof b.f === 'object' ? b.f : {};
+    for (const [id, v] of Object.entries(f).slice(0, 3000)) {
+      if (!/^[A-Za-z0-9]{10}$/.test(id) || (v !== 1 && v !== 2)) continue;
+      if (Object.keys(q.f).length >= 3000 && !q.f[id]) break;
+      q.f[id] = q.f[id] === 1 ? 1 : (v as 1 | 2);
+    }
+    if (Number.isFinite(b?.s)) q.s = Math.max(q.s, Math.min(1e7, Math.floor(b.s)));
+    const p = b?.p && typeof b.p === 'object' ? b.p : {};
+    for (const [iso, v] of Object.entries(p).slice(0, 300)) if (/^[A-Z]{2}$/.test(iso) && Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10) q.p[iso] = Math.max(q.p[iso] ?? 0, v as number);
+    await this.save(a);
+    return q;
+  }
   async advent(token: string | null, dayWanted?: number) {
     const today = adventToday(this.now());
     const board = (await this.kv.get<Record<string, AdventRow>>(`adv:${ADVENT_YEAR}`)) ?? {};
@@ -1405,6 +1421,8 @@ export async function accountRoute(
       if (!a) return { status: 401, json: { error: 'account.signedOut' } };
       if (path === '/api/account' && method === 'GET') return { status: 200, json: await svc.me(a) };
       if (path === '/api/account' && method === 'PUT') return { status: 200, json: await svc.update(a, await body()) };
+      if (path === '/api/account/logos' && method === 'GET') return { status: 200, json: a.logoq ?? {} };
+      if (path === '/api/account/logos' && method === 'PUT') return { status: 200, json: await svc.logoProgress(a, await body()) };
       if (path === '/api/account/logout' && method === 'POST') { await svc.logout(bearer); return { status: 200, json: {} }; }
       if (path === '/api/account/delete' && method === 'POST') { await svc.remove(a, String((await body())?.password ?? '')); return { status: 200, json: {} }; }
       return null;

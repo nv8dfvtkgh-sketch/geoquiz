@@ -90,6 +90,13 @@ export function Setup() {
         <h1>{t(`cat.${cfg.category}`)}</h1>
         <p className="muted">{t(`game.${cfg.category}.long`)}</p>
       </div>
+      {cfg.category === 'brands' && !editing && (
+        <div className="lq-modes">
+          <button type="button" className="lq-mode" onClick={() => go('logos')}><b>🗂️ {t('logo.collection')}</b><span className="muted small">{t('logo.colShort')}</span></button>
+          <button type="button" className="lq-mode" onClick={() => { try { sessionStorage.setItem('gq.logoTab', 'pays'); } catch { /* rien */ } go('logos'); }}><b>🌍 {t('logo.byCountry')}</b><span className="muted small">{t('logo.paysShort')}</span></button>
+          <p className="muted small lq-quick">⚡ {t('logo.quickShort')}</p>
+        </div>
+      )}
 
       {cfg.category === 'regions' ? (
         <div className="row2">
@@ -146,7 +153,7 @@ export function Setup() {
             <button type="button" className="seg-fan" aria-pressed={!!fanOf} onClick={() => { if (!fanOf) openGame(fanGame); }}>🔥 {t('diff.fan')}{!me && ' 🔒'}</button>
           )}
         </div>
-        {cfg.qtype === 'auto' && (cat?.qtypes.length ?? 0) > 1 && <p className="hint">{t('setup.autoHint')}</p>}
+        {cfg.qtype === 'auto' && (cat?.qtypes.length ?? 0) > 1 && <p className="hint">{t(cfg.category === 'brands' ? 'logo.autoHint' : 'setup.autoHint')}</p>}
       </fieldset>}
 
       {!fixed && <details className="more" open={editing}>

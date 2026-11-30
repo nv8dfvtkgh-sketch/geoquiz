@@ -1791,7 +1791,10 @@ test('Marques du monde : logos de l’admin, pièges de la même catégorie, ic�
     const cat = list.find((l) => l.id === q.target)!.cat;
     if (cat === 'sport') assert.ok(q.options!.every((o) => list.find((l) => l.id === o.target)!.cat === 'sport'), 'pièges de la même catégorie');
   }
-  assert.equal(brandQuestions(list, { count: 3, difficulty: 'hard' }, Math.random)[0].imageFx, 'zoom');
+  // Difficile : mélange de lettres, gros plan et six choix ; facile et intermédiaire : quatre choix.
+  const hard = brandQuestions(list, { count: 6, difficulty: 'hard' }, Math.random);
+  assert.ok(hard.some((q) => q.kind === 'type') && hard.some((q) => q.imageFx === 'zoom') && hard.some((q) => q.options?.length === 6));
+  assert.ok(brandQuestions(list, { count: 6, difficulty: 'medium' }, Math.random).every((q) => q.kind === 'mcq' && q.options!.length === 4));
   // Lettres façon « Logo Quiz » : cases par mot, toutes les lettres du nom sont proposées.
   const { brandLetters, brandWords } = await import('../src/server/categories');
   assert.deepEqual(brandWords("Crédit Agricole"), ['CREDIT', 'AGRICOLE']);
