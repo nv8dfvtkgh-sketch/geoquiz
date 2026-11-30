@@ -2696,3 +2696,12 @@ html[data-marks] .opt.bad::after, html[data-marks] .lq-opt.bad::after { content:
 .ex-pick { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 14px; padding: 12px 14px; text-align: start; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; color: var(--ink); }
 .ex-pick span { font-weight: 700; }
 .ex-pick small { color: var(--ink-2); }
+/* Carrousel « À la une » : cartes de hauteur fixe, largeur limitée sur ordinateur. */
+.promo-rail { align-items: stretch; grid-auto-columns: minmax(150px, 46%); }
+.promo-rail > * { max-height: 150px; }
+.promo-rail .ch-card { min-height: 0; height: 150px; }
+.promo-rail > .promo-slide.wide .adv-card { height: 150px; min-height: 0; }
+@media (min-width: 700px) {
+  .promo-rail { grid-auto-columns: 200px; }
+  .promo-rail > .promo-slide.wide { grid-column: span 2; }
+}

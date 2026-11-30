@@ -251,9 +251,10 @@ function Games() {
             <span className="ch-go">{me ? t('home.play') : '🔒'}</span>
           </button>
         )}
-              {liveFor(evs).length > 0 && <div className="promo-slide wide live-slide"><LiveBlock /></div>}
             </div>
           </section>
+
+          <LiveBlock />
 
           <div className="quick-row">
             <button type="button" className={`quick ${joinOpen ? 'on' : ''}`} onClick={() => setJoinOpen(!joinOpen)}><span aria-hidden="true">🔗</span><span><strong>{t('home.joinShort')}</strong><small>{t('home.joinHint')}</small></span></button>
