@@ -1,5 +1,8 @@
 // Moteur de jeu : salles (solo, duel, multijoueur), manches, scores, reconnexion.
 // Le serveur fait autorité : il tire les questions, vérifie les réponses et compte les points.
+import { FACTS, FACTS_VALIDATED } from './facts';
+/** Jeux dont la réponse est un pays : on peut montrer un « Le savais-tu ? ». */
+const FACT_GAMES = new Set(['countries', 'flags', 'capitals', 'silhouettes', 'currencies', 'languages', 'flagreveal', 'daily', 'express', 'placement', 'mapday', 'pin']);
 import type { Names } from '../shared/protocol';
 import { adventToday } from '../shared/advent';
 import {
@@ -13,7 +16,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, brandQuestions, expressQuestions, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, brandQuestions, expressQuestions, mapdayQuestions, MAPDAY_MULT, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -74,7 +77,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement';
+export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -161,13 +164,15 @@ export function validSettings(s: any): Settings | null {
     count: s.category === 'trivia' ? TRIVIA_COUNT : clamp(s.count, LIMITS.minCount, LIMITS.maxCount, DEFAULT_SETTINGS.count),
     timeLimit: clamp(s.timeLimit, LIMITS.minTime, LIMITS.maxTime, DEFAULT_SETTINGS.timeLimit),
     soloMode: s.soloMode === 'timed' ? 'timed' : 'training',
-    mode: ['battle', 'teams', 'buzzer'].includes(s.mode) ? s.mode : 'classic',
+    mode: ['battle', 'teams', 'buzzer', 'salon'].includes(s.mode) ? s.mode : 'classic',
     quiz: cat.id === 'custom' ? (typeof s.quiz === 'string' && /^[A-Z0-9]{6}$/.test(s.quiz) ? s.quiz : undefined) : undefined,
     teams: clamp(s.teams, 2, 4, 2),
     chests: !!s.chests,
     wager: !!s.wager,
     ...(cat.id === 'bac' ? { bac: cleanBac(s.bac) } : {}),
     ...(cat.id === 'gm' ? gmClean(s) : {}),
+    ...(s.mode === 'salon' && cat.qtypes.includes('mcq') ? { qtype: 'mcq' as const } : {}),
+    ...(cat.id === 'mapday' ? { count: 5, qtype: 'map' as const } : {}),
     ...(cat.id === 'placement' ? { count: 6, qtype: 'mcq' as const, difficulty: 'medium' as const } : {}),
     ...(cat.id === 'express' ? { qtype: 'mcq' as const, count: clamp(s.count, 3, 10, 5) } : {}),
     ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
@@ -193,6 +198,7 @@ export function drawQuestions(settings: Settings, rnd: () => number = Math.rando
   if (settings.category === 'daily') return dailyQuestions();
   // Calendrier de l'Avent : jamais une case pas encore ouverte (même en changeant les réglages d'une salle).
   if (settings.category === 'advent') { const d = settings.advent ?? 1; return d <= Math.min(adventToday(), 24) ? adventQuestions(d) : []; }
+  if (settings.category === 'mapday') return mapdayQuestions();
   if (settings.category === 'express' || settings.category === 'placement') return expressQuestions(settings.category, settings.difficulty, settings.count, rnd, langs, kids);
   if (settings.category === 'survival') return survivalQuestions(rnd);
   if (settings.category === 'trivia') return triviaQuestions(rnd, avoid);
@@ -628,6 +634,15 @@ export class Room {
         else if (msg.a === 'next' && (m.role === 'player' || isHost)) { if (m.role === 'player') g.next(m.id); else g.nextRound(); }
         break;
       }
+      case 'salon': {
+        // Réponse d'une équipe, saisie par l'animateur (on peut la changer tant que la question est ouverte).
+        const vm = this.members.get(`salon-${msg.team}`);
+        if (!isHost || this.mode !== 'salon' || !vm || this.state !== 'question' || !this.round) break;
+        this.round.answers.delete(vm.id);
+        this.answer(vm, this.qIndex, String(msg.value ?? '').slice(0, 80));
+        this.sendProgress();
+        break;
+      }
       case 'pace':
         // Temps adapté (confort) : 1, 1,5 ou 2 fois le temps, pris en compte à la question suivante.
         if ([1, 1.5, 2].includes(msg.f) && m.role === 'player') { m.pace = msg.f === 1 ? undefined : msg.f; this.broadcastRoom(); }
@@ -648,7 +663,20 @@ export class Room {
     }
   }
 
+  /** Mode salon : les équipes jouent sans téléphone ; l'animateur saisit leur réponse. Une équipe = un joueur virtuel. */
+  salonTeams() {
+    for (const m of [...this.members.values()]) if (m.id.startsWith('salon-')) this.members.delete(m.id);
+    if (this.mode !== 'salon') return;
+    // L'animateur anime sans jouer : l'écran principal montre les questions.
+    const host = this.members.get(this.hostId);
+    if (host && host.role === 'player') { host.role = 'host'; this.hostPlays = false; }
+    const names = ['Atlas', 'Sahara', 'Océan', 'Volcan'];
+    for (let i = 0; i < Math.min(4, this.settings.teams ?? 2); i++) {
+      this.members.set(`salon-${i}`, { id: `salon-${i}`, token: secret(), name: names[i], lang: this.members.get(this.hostId)?.lang ?? 'fr', role: 'player', conn: null, score: 0, streak: 0, joinedAt: Date.now() + i });
+    }
+  }
   start() {
+    if (this.state === 'lobby' || this.state === 'finished') this.salonTeams();
     // Les cartes de régions se chargent à la demande (fichier ou requête selon la plateforme).
     const region = zones.get(this.settings.zone)?.region;
     if (region && !regionLoaded(region.iso)) {
@@ -838,7 +866,7 @@ export class Room {
     }
     const q = this.questions[this.qIndex];
     const now = Date.now();
-    const timed = this.kind !== 'solo';
+    const timed = this.kind !== 'solo' && this.mode !== 'salon';
     if (this.mode === 'battle') {
       // Duels tirés au hasard parmi les joueurs encore en jeu ; un nombre impair laisse un joueur seul.
       const ids = shuffle(this.alive().map((p) => p.id), Math.random);
@@ -1087,6 +1115,7 @@ export class Room {
       credit: q.credit,
       point: q.point,
       order: q.order,
+      fact: FACTS_VALIDATED && FACT_GAMES.has(q.category) && q.target ? FACTS[q.target.split('|')[0]]?.[lang] : undefined,
     };
     r.revealByLang[lang] = rv;
     return rv;
@@ -1117,6 +1146,8 @@ export class Room {
         const limit = this.limitOf(m);
         const speed = r.deadline ? Math.max(0, 1 - Math.min(a.timeMs, limit) / limit) : 1;
         a.points = Math.round((500 + 500 * speed) * a.credit);
+        // Carte du jour : 0 à 100 selon la distance, multiplié (total sur 1 000), sans bonus de vitesse.
+        if (this.settings.category === 'mapday') a.points = Math.round(a.credit * 100) * (MAPDAY_MULT[this.qIndex] ?? 1);
       }
       // Challenge Trivia : série de 3 bonnes réponses et joker « ×2 » doublent les points.
       if (this.settings.category === 'trivia' && a.points > 0) {

@@ -72,6 +72,61 @@ export function BottomNav() {
 }
 
 /** Onglet « Aujourd'hui » : défi du jour, révisions, devoirs, ligue, tournoi, événement. */
+/** Série de jours : la semaine en cours (joué, gelé, à jouer) et les gels en réserve. */
+function StreakWeek() {
+  const { t, me, lang } = useApp();
+  const d = me!.days;
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const now = Date.now();
+  const today = day(now);
+  const played = new Set(d.recent ?? []);
+  const frozen = new Set(d.frozen ?? []);
+  // Lundi de la semaine en cours (UTC = heure du Maroc).
+  const dow = (new Date(now).getUTCDay() + 6) % 7;
+  const week = Array.from({ length: 7 }, (_, i) => day(now + (i - dow) * 86400000));
+  const yesterday = day(now - 86400000);
+  // Série encore vivante : jouée aujourd'hui ou hier (sinon elle repart à 1, sauf gel).
+  const alive = d.last === today || d.last === yesterday;
+  const streak = alive ? d.streak : 0;
+  const fmt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang, { weekday: 'narrow' });
+  return (
+    <section className="streak-week" aria-label={t('sw.title', { n: streak })}>
+      <div className="sw-head">
+        <strong>🔥 {t(streak > 1 ? 'streak.days' : 'streak.day', { n: streak })}</strong>
+        <span className="sw-freeze" title={t('sw.freezeHint')}>❄️ {t('sw.freeze', { n: d.freeze ?? 0 })}</span>
+      </div>
+      <ol className="sw-days">
+        {week.map((iso) => {
+          const st = played.has(iso) ? 'on' : frozen.has(iso) ? 'ice' : iso === today ? 'now' : iso < today ? 'miss' : '';
+          return <li key={iso} className={st} aria-label={`${fmt(iso)} : ${t(`sw.st.${st || 'later'}`)}`}><span>{st === 'on' ? '🔥' : st === 'ice' ? '❄️' : ''}</span><small>{fmt(iso)}</small></li>;
+        })}
+      </ol>
+      <p className="muted small">{d.last === today ? t('streak.safe') : t('sw.keep', { n: streak + 1 })} · {t('sw.freezeHint')}</p>
+    </section>
+  );
+}
+
+/** Ma place dans la ligue de la semaine (divisions : les 5 premiers montent, les 5 derniers descendent). */
+function LeagueMini() {
+  const { t, auth, go } = useApp();
+  const [v, setV] = useState<{ div: number; rows: { id: string; rank: number; xp: number }[]; me: string; up: number; down: number } | null>(null);
+  useEffect(() => { if (auth) api<any>('/api/league', { token: auth }).then((r) => r.ok && setV(r.data)); }, [auth]);
+  if (!v) return null;
+  const mine = v.rows.find((r) => r.id === v.me);
+  const n = v.rows.length;
+  const zone = !mine ? '' : mine.rank <= v.up ? 'up' : v.down && mine.rank > n - v.down ? 'down' : 'stay';
+  return (
+    <button type="button" className={`league-mini ${zone}`} onClick={() => { go('league'); window.scrollTo(0, 0); }}>
+      <span className="lm-div" aria-hidden="true">🏅</span>
+      <span className="lm-text">
+        <strong>{t(`league.div.${v.div}`)}</strong>
+        <small>{mine ? t(mine.rank === 1 ? 'lm.rank1' : 'lm.rank', { r: mine.rank, n, xp: mine.xp }) : t('league.empty')}{zone ? ` · ${t(`lm.${zone}`)}` : ''}</small>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
+}
+
 export function TodayScreen() {
   const { t, me, name, setName, openGame, go, lang } = useApp();
   const brands = useBrands();
@@ -88,6 +143,8 @@ export function TodayScreen() {
   return (
     <div className="home today">
       <div className="home-head"><h1>{t('nav.today')}</h1><p className="muted">{t('today.hint')}</p></div>
+      {me && <StreakWeek />}
+      {me && <LeagueMini />}
       <HomeworkCard />
       {adventVisible() && <AdventCard />}
       {theme && (

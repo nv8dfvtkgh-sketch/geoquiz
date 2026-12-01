@@ -18,7 +18,8 @@ function nextGame(cat: string): string | null {
   if (list.length < 2) return null;
   return list[(list.indexOf(cat) + 1) % list.length];
 }
-import { ChallengeShare } from '../Challenge';
+import { ChallengeShare, ResultShare } from '../Challenge';
+import { openWhatsApp } from '../geo';
 import { api } from '../account';
 import { LEVEL_PICKS, adjustLevel, levelFromPlacement, myLevel, setLevel, startExpress } from '../level';
 import type { RecapItem } from '../../shared/protocol';
@@ -50,6 +51,7 @@ export function Final() {
     const next = nextGame(room.settings.category);
     if (room.settings.category === 'survival') return <SurvivalEnd correct={correct} total={total} fx={fx} />;
     if (room.settings.category === 'express' || room.settings.category === 'placement') return <ExpressEnd fx={fx} />;
+    if (room.settings.category === 'mapday') return <MapdayEnd fx={fx} />;
     if (room.settings.category === 'gm') {
       const me = room.players.find((p) => p.id === s.you);
       return (
@@ -112,6 +114,7 @@ export function Final() {
         <ReactionBar />
         <ReactionLayer />
         <RewardCard />
+        <ResultShare />
         <FeedbackPrompt game={room.settings.category} />
         <Recap />
         {asked && <p className="record">{t('final.rematchAsked')}</p>}
@@ -152,6 +155,7 @@ export function Final() {
       <ReactionBar />
       <ReactionLayer big={s.isHost && !room.hostPlays} />
       <RewardCard />
+      <ResultShare />
       <FeedbackPrompt game={room.settings.category} />
       <div className="actions">
         <button type="button" className="btn ghost" onClick={leave}>{t('final.home')}</button>
@@ -347,6 +351,44 @@ function ExpressEnd({ fx }: { fx: React.ReactNode }) {
         </div>
       )}
       <Recap />
+    </div>
+  );
+}
+
+/** Carte du jour : total sur 1 000, une case de couleur par lieu, partage. */
+function MapdayEnd({ fx }: { fx: React.ReactNode }) {
+  const { t, s, leave } = useApp();
+  const [copied, setCopied] = useState(false);
+  const f = s.finished!;
+  const mult = [1, 1, 2, 3, 3];
+  const pts = f.recap.map((r) => r.results.find((x) => x.id === s.you)?.points ?? 0);
+  const total = pts.reduce((a, b) => a + b, 0);
+  // Couleur selon la note du lieu (0 à 100, avant multiplicateur).
+  const grid = pts.map((p, i) => { const n = p / (mult[i] ?? 1); return n >= 80 ? '🟩' : n >= 50 ? '🟨' : n >= 20 ? '🟧' : '🟥'; }).join('');
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `gq.mapday.${day}`;
+  const [best] = useState(() => { try { const b = Math.max(total, +(localStorage.getItem(key) ?? 0)); localStorage.setItem(key, String(b)); return b; } catch { return total; } });
+  const text = `Quizellige · ${t('cat.mapday')} ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}\n${grid}\n${t('mapday.total', { n: total })}\n${location.origin.replace(/^https?:\/\//, '')}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* refusé */ } };
+  return (
+    <div className="final panel final-solo">
+      {fx}
+      <div className="final-top">
+        <p className="survival-big" aria-hidden="true">🗺️</p>
+        <h1>{t('mapday.total', { n: total })}</h1>
+        <p className="mapday-grid" aria-hidden="true">{grid}</p>
+        {best > total && <p className="muted">{t('mapday.best', { n: best })}</p>}
+        <p className="muted">{t('mapday.next')}</p>
+      </div>
+      <section className="challenge-share">
+        <pre className="share-preview">{text}</pre>
+        <div className="row-actions">
+          <button type="button" className="btn wa" onClick={() => openWhatsApp(text)}>WhatsApp</button>
+          <button type="button" className="btn ghost" onClick={copy}>{copied ? t('lobby.copied') : t('share.copy')}</button>
+        </div>
+      </section>
+      <Recap />
+      <button type="button" className="text-btn final-home" onClick={leave}>{t('final.home')}</button>
     </div>
   );
 }

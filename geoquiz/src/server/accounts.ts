@@ -99,7 +99,7 @@ interface Account {
   wins: number;
   cats: Record<string, CatStats>;
   badges: Record<string, number>;
-  days: { last: string; streak: number; best: number };
+  days: { last: string; streak: number; best: number; freeze?: number; recent?: string[]; frozen?: string[] };
   langs: string[];
   /** Questions à revoir (clé « jeu|cible »). */
   rev?: Record<string, ReviewItem>;
@@ -400,7 +400,7 @@ export class AccountService {
     return {
       id: a.id, pseudo: a.pseudo, age: a.age, email: a.email, country: a.country, avatar: a.avatar, optin: a.optin, createdAt: a.createdAt,
       xp: a.xp, ...lv, title: titleOf(lv.level), games: a.games, correct: a.correct, answered: a.answered, wins: a.wins,
-      cats: a.cats, badges: a.badges, days: { streak: a.days.streak, best: a.days.best }, weekXp: lb?.[a.id]?.xp ?? 0,
+      cats: a.cats, badges: a.badges, days: { streak: a.days.streak, best: a.days.best, freeze: a.days.freeze ?? 0, recent: a.days.recent ?? [], frozen: a.days.frozen ?? [], last: a.days.last }, weekXp: lb?.[a.id]?.xp ?? 0,
       hasPassword: !!a.pass, linked: Object.keys(a.oauth ?? {}),
       reviewDue: this.dueItems(a).length,
       league: { div: a.league?.div ?? 0, last: a.league?.last },
@@ -596,7 +596,18 @@ export class AccountService {
     let streakSticker: string | undefined;
     if (a.days.last !== today) {
       const yesterday = dayOf(this.now() - 86400000);
-      a.days.streak = a.days.last === yesterday ? a.days.streak + 1 : 1;
+      // Gel de série : chaque jour manqué est couvert par un gel en réserve (2 au plus).
+      const missed = a.days.last ? Math.round((Date.parse(today) - Date.parse(a.days.last)) / 86400000) - 1 : -1;
+      const freeze = a.days.freeze ?? 0;
+      if (a.days.last === yesterday) a.days.streak += 1;
+      else if (missed > 0 && missed <= freeze) {
+        a.days.freeze = freeze - missed;
+        a.days.frozen = [...(a.days.frozen ?? []), ...Array.from({ length: missed }, (_, i) => dayOf(Date.parse(a.days.last) + (i + 1) * 86400000))].slice(-14);
+        a.days.streak += 1;
+      } else a.days.streak = 1;
+      a.days.recent = [...(a.days.recent ?? []), today].slice(-14);
+      // Un gel gagné tous les 7 jours d'affilée (2 en réserve au plus).
+      if (a.days.streak % 7 === 0) a.days.freeze = Math.min(2, (a.days.freeze ?? 0) + 1);
       a.days.best = Math.max(a.days.best, a.days.streak);
       a.days.last = today;
       // Récompense de série : un autocollant rare tous les 7 jours d'affilée (un qu'on n'a pas encore, si possible).

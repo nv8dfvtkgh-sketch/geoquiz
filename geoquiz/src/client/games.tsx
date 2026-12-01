@@ -22,6 +22,7 @@ export const FAMILIES: Family[] = [
     tint: 'tint-gold',
     games: [
       { id: 'daily', icon: 'calendar' },
+      { id: 'mapday', icon: 'target', fresh: '2026-12-01' },
       { id: 'trivia', icon: 'crown', fresh: '2026-11-16', screen: 'trivia' },
       { id: 'geomasters', icon: 'medal', fresh: '2026-11-16', screen: 'geomasters' },
       { id: 'connex', icon: 'connex', fresh: '2026-11-16', screen: 'connex' },
@@ -49,6 +50,7 @@ export const FAMILIES: Family[] = [
       { id: 'currencies', icon: 'coin' },
       { id: 'languages', icon: 'bubble' },
       { id: 'pin', icon: 'target' },
+      { id: 'mapday', icon: 'target', fresh: '2026-12-01' },
       { id: 'flagreveal', icon: 'flagq' },
       { id: 'higher', icon: 'scale' },
       { id: 'chain', icon: 'chain' },

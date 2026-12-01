@@ -13,7 +13,7 @@ export function Lobby() {
   if (!room) return <div className="loading" />;
   const link = `${location.origin}/join/${room.code}`;
   const duel = room.kind === 'duel';
-  const enough = room.players.length >= 2;
+  const enough = room.players.length >= 2 || (room.kind === 'room' && room.settings.mode === 'salon');
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); } catch {
@@ -96,7 +96,7 @@ function ModePicker() {
       <h3>{t('mode.title')}</h3>
       {s.isHost ? (
         <div className="mode-list" role="radiogroup" aria-label={t('mode.title')}>
-          {(['classic', 'battle', 'teams', 'buzzer'] as RoomMode[]).map((m) => (
+          {(['classic', 'battle', 'teams', 'buzzer', 'salon'] as RoomMode[]).map((m) => (
             <button type="button" key={m} role="radio" aria-checked={mode === m} className={`mode-card ${mode === m ? 'on' : ''}`} onClick={() => set({ mode: m })}>
               <strong>{t(`mode.${m}`)}</strong>
               <span>{t(`mode.${m}.hint`)}</span>
@@ -106,7 +106,7 @@ function ModePicker() {
       ) : (
         <p className="mode-chosen"><strong>{t(`mode.${mode}`)}</strong> {t(`mode.${mode}.hint`)}</p>
       )}
-      {mode === 'teams' && s.isHost && (
+      {(mode === 'teams' || mode === 'salon') && s.isHost && (
         <div className="seg teams-seg" aria-label={t('mode.teamsCount')}>
           {[2, 3, 4].map((n) => (
             <button type="button" key={n} aria-pressed={teams === n} onClick={() => set({ teams: n })}>{t('mode.nTeams', { n })}</button>

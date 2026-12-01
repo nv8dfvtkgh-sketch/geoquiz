@@ -33,6 +33,7 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
   const label = t(q.promptKey, q.params);
   return (
     <div className="prompt" key={q.index} data-cat={q.category}>
+      {q.category === 'mapday' && Number(q.params.x) > 1 && <span className="mult-chip">× {q.params.x}</span>}
       <p className="sr" aria-live="polite">{t('play.question', { i: q.index + 1, n: q.total })} : {label}{q.params.name ? ` ${q.params.name}` : ''}</p>
       <ReadAloud q={q} label={label} />
       <div className="prompt-text">
@@ -426,8 +427,9 @@ function Status({ q }: { q: QuestionMsg }) {
           {reveal?.credit && <small className="credit" dir="auto">{t('play.photo', { credit: reveal.credit })}</small>}
         </div>
         {reveal?.flag && <FlagImg token={reveal.flag} className="flag small" />}
+        {(!fb.correct || q.category === 'mapday') && reveal?.fact && <Fact text={reveal.fact} cat={q.category} />}
         {room.settings.soloMode !== 'timed' && (
-          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} />
+          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} seconds={(!fb.correct || q.category === 'mapday') && reveal?.fact ? 0 : 3} />
         )}
       </div>
     );
@@ -449,6 +451,7 @@ function Status({ q }: { q: QuestionMsg }) {
           {mine && mine.points > 0 && <span className="gain">{t('play.points', { n: mine.points })}</span>}
           {mine && mine.points < 0 && <span className="loss">{mine.points}</span>}
         </div>
+        {(!mine?.correct || q.category === 'mapday') && roundEnd.reveal.fact && <Fact text={roundEnd.reveal.fact} cat={q.category} />}
         {mine?.bet !== undefined && mine.bet !== 0 && <p className={`bet-line ${mine.bet > 0 ? 'up' : 'down'}`}>{t(mine.bet > 0 ? 'wager.won' : 'wager.lost', { n: Math.abs(mine.bet).toLocaleString() })}</p>}
         {roundEnd.chests?.[s.you!] && <ChestCard chest={roundEnd.chests[s.you!]} q={q.index} />}
         {roundEnd.chests && <ChestNews chests={roundEnd.chests} you={s.you} />}
@@ -557,6 +560,31 @@ function battleLine(t: (k: string, p?: Record<string, string | number>) => strin
   return t('battle.safe');
 }
 
+/** Mode salon : l'animateur touche la réponse donnée à voix haute par chaque équipe. */
+function SalonPanel({ q }: { q: QuestionMsg }) {
+  const { t, s, send } = useApp();
+  const [picked, setPicked] = useState<Record<number, string>>({});
+  useEffect(() => setPicked({}), [q.index]);
+  const teams = Math.min(4, s.room?.settings.teams ?? 2);
+  const pick = (team: number, id: string) => { setPicked((p) => ({ ...p, [team]: id })); send({ t: 'salon', team, value: id }); };
+  return (
+    <div className="salon-panel">
+      <p className="salon-hint">{t('salon.hint')}</p>
+      {Array.from({ length: teams }, (_, i) => (
+        <div className="salon-row" key={i}>
+          <span className={`team-chip team-${i}`}>{t(`team.${i}`)}</span>
+          <div className="salon-opts" role="radiogroup" aria-label={t(`team.${i}`)}>
+            {q.options!.map((o, k) => (
+              <button type="button" key={o.id} role="radio" aria-checked={picked[i] === o.id} className={picked[i] === o.id ? 'on' : ''} onClick={() => pick(i, o.id)} title={o.label}>{k + 1}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="muted small">{t('salon.count', { n: Object.keys(picked).length, total: teams })}</p>
+    </div>
+  );
+}
+
 function Presenter({ q }: { q: QuestionMsg }) {
   const { t, s, send } = useApp();
   const reveal = useReveal(q);
@@ -575,6 +603,7 @@ function Presenter({ q }: { q: QuestionMsg }) {
         {q.map && <MapView spec={q.map} highlight={q.highlight} marks={marks} pins={q.kind === 'pin' ? { target: reveal?.point } : undefined} t={t} />}
         {q.kind === 'mcq' && <Options q={q} correctId={reveal?.optionId} />}
         {q.kind === 'order' && <OrderBoard q={q} locked reveal={reveal} />}
+        {s.room?.settings.mode === 'salon' && q.options && !roundEnd && <SalonPanel q={q} />}
         {roundEnd && (
           <aside className="presenter-board">
             <p className="answer" dir="auto">{t('play.answerWas', { label: roundEnd.reveal.label })}</p>
@@ -605,17 +634,32 @@ function Presenter({ q }: { q: QuestionMsg }) {
 
 /** « Question suivante » : passe tout seul après 3 s, avec une barre qui se remplit.
  *  Un toucher avance tout de suite. */
-function AutoNext({ label, onGo }: { label: string; onGo: () => void }) {
-  const [left, setLeft] = useState(3);
+/** « Le savais-tu ? » après une erreur ; la question revient ensuite dans les révisions (compte). */
+const REVIEWED = new Set(['flags', 'capitals', 'countries', 'silhouettes', 'currencies', 'languages']);
+function Fact({ text, cat }: { text: string; cat?: string }) {
+  const { t, me } = useApp();
+  return (
+    <div className="fact-card">
+      <strong>💡 {t('fact.title')}</strong>
+      <p dir="auto">{text}</p>
+      {me && cat && REVIEWED.has(cat) && <small>🔁 {t('fact.review')}</small>}
+    </div>
+  );
+}
+
+/** Bouton « Question suivante » avec compte à rebours ; seconds = 0 : pas de passage automatique (le temps de lire). */
+function AutoNext({ label, onGo, seconds = 3 }: { label: string; onGo: () => void; seconds?: number }) {
+  const [left, setLeft] = useState(seconds);
   const done = useRef(false);
   const go = () => { if (done.current) return; done.current = true; onGo(); };
   useEffect(() => {
+    if (!seconds) return;
     const iv = setInterval(() => setLeft((n) => n - 1), 1000);
-    const to = setTimeout(go, 3000);
+    const to = setTimeout(go, seconds * 1000);
     return () => { clearInterval(iv); clearTimeout(to); };
   }, []);
   return (
-    <button type="button" className="btn primary auto-next" autoFocus onClick={go}>
+    <button type="button" className={`btn primary auto-next ${seconds ? '' : 'still'}`} autoFocus onClick={go}>
       {label}{left > 0 ? ` · ${left} s` : ''}
       <span className="auto-next-bar" aria-hidden="true" />
     </button>

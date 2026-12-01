@@ -2705,3 +2705,44 @@ html[data-marks] .opt.bad::after, html[data-marks] .lq-opt.bad::after { content:
   .promo-rail { grid-auto-columns: 200px; }
   .promo-rail > .promo-slide.wide { grid-column: span 2; }
 }
+.share-preview { font: .9rem/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--fill); border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; margin: 8px 0; text-align: start; }
+.streak-week { background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.sw-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sw-head strong { font-size: 1.1rem; }
+.sw-freeze { background: #E3F2FD; color: #0B5394; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: .85rem; }
+.sw-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.sw-days li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sw-days li span { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 12px; background: var(--fill); display: grid; place-items: center; font-size: 1.1rem; }
+.sw-days li.on span { background: #FF9F0A; }
+.sw-days li.ice span { background: #BBDEFB; }
+.sw-days li.now span { outline: 2px dashed #FF9F0A; outline-offset: -2px; }
+.sw-days li.miss span { opacity: .45; }
+.sw-days small { font-size: .75rem; color: var(--ink-2); text-transform: capitalize; }
+.fact-card { flex-basis: 100%; background: #FFF6E0; color: #4A3500; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; text-align: start; }
+.fact-card p { margin: 0; line-height: 1.4; }
+.fact-card small { opacity: .8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fact-card { background: #3A2E12; color: #FFE3A3; } }
+.result-bar:has(.fact-card) { flex-wrap: wrap; }
+.auto-next.still .auto-next-bar { display: none; }
+.mult-chip { align-self: flex-start; background: #FF9F0A; color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: .85rem; }
+.mapday-grid { font-size: 1.8rem; letter-spacing: 4px; margin: 4px 0; }
+.salon-panel { display: flex; flex-direction: column; gap: 8px; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); margin-top: 10px; }
+.salon-hint { margin: 0; font-weight: 600; }
+.salon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.salon-opts { display: flex; gap: 6px; }
+.salon-opts button { width: 46px; height: 42px; border-radius: 10px; border: 2px solid var(--line); background: var(--paper-2); color: var(--ink); font: 800 1.05rem/1 var(--font-ui); cursor: pointer; }
+.salon-opts button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.salon-row .team-chip { font-weight: 800; font-size: 1rem; }
+.team-0 { color: #0A84FF; } .team-1 { color: #FF9F0A; } .team-2 { color: #30B0C7; } .team-3 { color: #FF375F; }
+.league-mini { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: var(--card); color: var(--ink); border-radius: 18px; padding: 12px 16px; box-shadow: var(--shadow); text-align: start; font: inherit; cursor: pointer; margin-bottom: 12px; }
+.league-mini .lm-div { font-size: 1.6rem; }
+.league-mini .lm-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.league-mini small { color: var(--ink-2); }
+.league-mini.up small { color: var(--good); }
+.league-mini.down small { color: var(--bad); }
+/* Carrousel « À la une » : cartes de hauteur fixe, sans s'étirer (ordinateur) */
+.promo-rail { align-items: stretch; grid-auto-rows: 132px; }
+.promo-rail > * { height: 132px; overflow: hidden; }
+.promo-rail .ch-card { height: 100%; box-sizing: border-box; padding: 12px 14px; }
+.promo-slide.wide > * { height: 100% !important; min-height: 0 !important; }
+@media (min-width: 700px) { .promo-rail { grid-auto-columns: 210px; } }

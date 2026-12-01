@@ -7,7 +7,7 @@ import { formatTime } from './i18n';
 import { createGame } from './net';
 import { useApp } from './state';
 
-const NOT_CHALLENGEABLE = new Set(['daily', 'custom', 'advent']);
+const NOT_CHALLENGEABLE = new Set(['daily', 'custom', 'advent', 'mapday', 'placement']);
 
 function Board({ results, me }: { results: ChallengeEntry[]; me?: string }) {
   const { t } = useApp();
@@ -24,6 +24,40 @@ function Board({ results, me }: { results: ChallengeEntry[]; me?: string }) {
   );
 }
 
+/** Résultat en émojis (🟩 juste, 🟥 faux), sans montrer les réponses. */
+export function resultGrid(recap: { results: { id: string; correct: boolean }[] }[], you?: string): string {
+  return recap.map((r) => (r.results.find((x) => x.id === you)?.correct ? '🟩' : '🟥')).join('');
+}
+
+/** Partage du résultat d'une partie à plusieurs (salle, duel) : rang, grille, lien du site. */
+export function ResultShare() {
+  const { t, s } = useApp();
+  const [copied, setCopied] = useState(false);
+  const f = s.finished!;
+  const room = s.room!;
+  const rank = f.players.findIndex((p) => p.id === s.you) + 1;
+  const me = f.players.find((p) => p.id === s.you);
+  if (!me || rank < 1) return null;
+  const text = [
+    `Quizellige · ${t(`cat.${room.settings.category}`)}`,
+    resultGrid(f.recap, s.you),
+    t(rank === 1 ? 'share.rank1' : 'share.rank', { r: rank, n: f.players.length, pts: me.score }),
+    location.origin.replace(/^https?:\/\//, ''),
+  ].join('\n');
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* refusé */ } };
+  return (
+    <section className="challenge-share">
+      <h2>{t('share.title')}</h2>
+      <pre className="share-preview">{text}</pre>
+      <div className="row-actions">
+        <button type="button" className="btn wa" onClick={() => openWhatsApp(text)}>WhatsApp</button>
+        {typeof navigator.share === 'function' && <button type="button" className="btn ghost" onClick={() => navigator.share({ text }).catch(() => {})}>{t('ch.otherApp')}</button>}
+        <button type="button" className="btn ghost" onClick={copy}>{copied ? t('lobby.copied') : t('share.copy')}</button>
+      </div>
+    </section>
+  );
+}
+
 /** Fin de partie solo : « Défier un ami » puis partage (WhatsApp, autre appli, lien). */
 export function ChallengeShare() {
   const { t, s, send, name, me } = useApp();
@@ -35,7 +69,7 @@ export function ChallengeShare() {
   const f = s.finished!;
   const score = `${f.solo?.correct ?? 0}/${f.solo?.total ?? 0}`;
   const url = ch ? `${location.origin}/defi/${ch.code}` : '';
-  const text = ch ? t('ch.shareText', { score, game: t(`cat.${room.settings.category}`) }) : '';
+  const text = ch ? `${t('ch.shareText', { score, game: t(`cat.${room.settings.category}`) })}\n${resultGrid(f.recap, s.you)}` : '';
   const share = async () => {
     try { await navigator.share({ text, url }); } catch { /* annulé */ }
   };
@@ -55,6 +89,7 @@ export function ChallengeShare() {
       ) : (
         <div className="ch-links">
           <p className="muted">{t('ch.sendLink')}</p>
+          <pre className="share-preview">{`${text}\n${url.replace(/^https?:\/\//, '')}`}</pre>
           <div className="row-actions">
             <button type="button" className="btn wa" onClick={() => openWhatsApp(`${text}\n${url}`)}>WhatsApp</button>
             {typeof navigator.share === 'function' && <button type="button" className="btn ghost" onClick={share}>{t('ch.otherApp')}</button>}

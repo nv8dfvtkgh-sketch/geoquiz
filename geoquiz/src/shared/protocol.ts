@@ -13,7 +13,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 export type RoomKind = 'solo' | 'duel' | 'room';
 export type SoloMode = 'training' | 'timed';
 /** Mode d'une salle : classique, Battle Royale (duels par paires, 3 cœurs) ou équipes. */
-export type RoomMode = 'classic' | 'battle' | 'teams' | 'buzzer';
+export type RoomMode = 'classic' | 'battle' | 'teams' | 'buzzer' | 'salon';
 export const BATTLE_LIVES = 3;
 
 export interface Settings {
@@ -206,6 +206,7 @@ export interface Reveal {
   credit?: string; // crédit de la photo (Monuments)
   point?: [number, number]; // « Où est-ce ? » : emplacement exact sur la carte
   order?: string[]; // frise : ordre correct des options
+  fact?: string; // « Le savais-tu ? » sur le pays de la réponse
 }
 
 export interface PlayerRound {
@@ -261,6 +262,7 @@ export type ClientMsg =
   | { t: 'bet'; q: number; pct: number }
   | { t: 'react'; e: number }
   | { t: 'pace'; f: number }
+  | { t: 'salon'; team: number; value: string }
   | { t: 'bmove'; move: import('./boards').Move }
   | { t: 'banswer'; value: string }
   | { t: 'leave' }
@@ -307,7 +309,7 @@ export interface Me {
   id: string; pseudo: string; age: AgeGroup; email?: string; country?: string; avatar: string; optin: boolean; createdAt: number;
   xp: number; level: number; levelXp: number; levelNeed: number; title: number;
   games: number; correct: number; answered: number; wins: number; cats: Record<string, CatStats>;
-  badges: Record<string, number>; days: { streak: number; best: number }; weekXp: number;
+  badges: Record<string, number>; days: { streak: number; best: number; freeze?: number; recent?: string[]; frozen?: string[]; last?: string }; weekXp: number;
   /** false : compte Google / Facebook sans mot de passe. */
   hasPassword: boolean; linked: string[];
   /** Questions à revoir aujourd'hui ; ligue de la semaine (division 0 = Bronze). */

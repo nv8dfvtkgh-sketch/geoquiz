@@ -75,7 +75,7 @@ test('saisie tolérante', () => {
 test('aucune question ne contient la réponse', async () => {
   for (const z of zones.values()) if (z.region) await ensureRegion(z.region.iso);
   for (const cat of Object.keys(CATEGORIES)) {
-    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
+    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement', 'mapday'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));
@@ -1827,4 +1827,27 @@ test('Marques du monde : logos de l’admin, pièges de la même catégorie, ic�
   await svc.logoDel(list[0].id);
   assert.ok(!(await svc.logoImage(list[0].id)));
   assert.equal((await svc.logos()).length, 4);
+});
+
+test('Carte du jour : 5 capitales, les mêmes pour tous le même jour, total sur 1 000', async () => {
+  const { mapdayQuestions, MAPDAY_MULT, expressQuestions } = await import('../src/server/categories');
+  const a = mapdayQuestions('2026-12-01'), b = mapdayQuestions('2026-12-01'), c = mapdayQuestions('2026-12-02');
+  assert.equal(a.length, 5);
+  assert.deepEqual(a.map((q) => q.target), b.map((q) => q.target));
+  assert.notDeepEqual(a.map((q) => q.target), c.map((q) => q.target));
+  assert.equal(new Set(a.map((q) => q.target)).size, 5);
+  assert.equal(MAPDAY_MULT.reduce((s, x) => s + x, 0) * 100, 1000);
+  for (const q of a) { assert.equal(q.category, 'mapday'); assert.ok(q.grade); }
+  // Partie express : 5 questions de jeux différents ; test de niveau : 6 questions.
+  const ex = expressQuestions('express', 'medium', 5, Math.random);
+  assert.equal(ex.length, 5);
+  assert.ok(new Set(ex.map((q) => q.category)).size >= 4);
+  assert.equal(expressQuestions('placement', 'medium', 6, Math.random).length, 6);
+});
+
+test('Le savais-tu ? : un fait pour chaque pays jouable', async () => {
+  const { FACTS } = await import('../src/server/facts');
+  const { countries } = await import('../src/server/data');
+  const missing = Object.entries(countries).filter(([, c]: any) => !c.dependency && !c.noQuiz).map(([k]) => k).filter((k) => !FACTS[k]?.fr);
+  assert.deepEqual(missing, []);
 });

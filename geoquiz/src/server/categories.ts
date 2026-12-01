@@ -1413,10 +1413,12 @@ const PLACEMENT: { game: string; d: Difficulty }[] = [
 ];
 export function expressQuestions(kind: 'express' | 'placement', difficulty: Difficulty, count: number, rnd: () => number, langs: Lang[] = [], kids = false): InternalQuestion[] {
   const world = zones.get('world')!;
-  const plan = kind === 'placement' ? PLACEMENT : shuffle(EXPRESS_GAMES, rnd).slice(0, Math.max(1, Math.min(count, 10))).map((game) => ({ game, d: difficulty }));
+  const want = kind === 'placement' ? PLACEMENT.length : Math.max(1, Math.min(count, 10));
+  const plan = kind === 'placement' ? PLACEMENT : shuffle(EXPRESS_GAMES, rnd).map((game) => ({ game, d: difficulty }));
   const out: InternalQuestion[] = [];
   const used = new Set<string>();
   for (const { game, d } of plan) {
+    if (out.length >= want) break;
     const cat = CATEGORIES[game];
     if (!cat) continue;
     const hidden = hiddenFor(game, langs, kids);
@@ -1430,6 +1432,36 @@ export function expressQuestions(kind: 'express' | 'placement', difficulty: Diff
   }
   return out;
 }
+// ------------------------------------------------------------------ carte du jour
+// 5 capitales à placer, les mêmes pour tous le même jour, de plus en plus dures ; 0 à 100 points selon la distance,
+// multipliés par 1, 1, 2, 3, 3 (total sur 1 000).
+export const MAPDAY_MULT = [1, 1, 2, 3, 3];
+export function mapdayQuestions(day = dayKey()): InternalQuestion[] {
+  const rnd = seeded(`mapday:${day}`);
+  const world = zones.get('world')!;
+  const used = new Set<string>();
+  const out: InternalQuestion[] = [];
+  for (const [i, d] of (['easy', 'easy', 'medium', 'hard', 'hard'] as Difficulty[]).entries()) {
+    const pool = pinCat.pool(world, d, 40).map((t) => `${t.split('|')[0]}|0`).filter((t) => !used.has(t)).sort();
+    if (!pool.length) continue;
+    const t = pool[Math.floor(rnd() * pool.length)];
+    used.add(t);
+    const q = pinCat.make(t, 'map', world, rnd);
+    // Barème plus large que « Où est-ce ? » : 100 jusqu'à 150 km, puis baisse régulière jusqu'à 0 à 3 000 km.
+    const k = worldById[t.split('|')[0]]?.k;
+    const grade = k ? (v: string) => {
+      const [x, y] = v.split(',').map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, credit: 0 };
+      const km = distanceKm([x, y], k);
+      const credit = km <= 150 ? 1 : Math.max(0, 1 - (km - 150) / 2850);
+      return { ok: credit >= 0.6, credit: Math.round(credit * 100) / 100, km: Math.round(km) };
+    } : q.grade;
+    out.push({ ...q, grade, category: 'mapday', extraParams: { ...(q.extraParams ?? {}), x: MAPDAY_MULT[i] } });
+  }
+  return out;
+}
+const mapdayCat: Category = { id: 'mapday', noZone: true, qtypes: ['map'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('mapday'); } };
+
 const expressCat: Category = { id: 'express', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('express'); } };
 const placementCat: Category = { ...expressCat, id: 'placement' };
 
@@ -1702,7 +1734,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, expressCat, placementCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

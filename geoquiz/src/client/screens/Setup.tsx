@@ -20,11 +20,11 @@ export function Setup() {
   const [raw, setCfg] = useState<Settings>(() => (editing ? s.room!.settings : { ...settings, category: game }));
   // Défi du jour : questions imposées (10, même tirage pour tous).
   const review = game === 'review';
-  const fixed = game === 'daily' || review || game === 'survival';
+  const fixed = game === 'daily' || review || game === 'survival' || game === 'mapday';
   // Niveau « Hyper fan » : un quiz à part (toutes ses questions sont difficiles), affiché comme 4e niveau.
   const fanOf = FAN_BASE[game];
   const fanGame = FAN_LEVEL[game] ?? (fanOf ? game : undefined);
-  const cfg = useMemo(() => fix({ ...raw, category: game, ...(fixed ? { difficulty: 'easy' as const, count: 10, qtype: 'auto' as const } : fanOf ? { difficulty: 'easy' as const } : {}) }, catalog?.zones ?? []), [raw, catalog, game, fixed, fanOf]);
+  const cfg = useMemo(() => fix({ ...raw, category: game, ...(game === 'mapday' ? { difficulty: 'easy' as const, count: 5, qtype: 'map' as const, zone: 'world' } : fixed ? { difficulty: 'easy' as const, count: 10, qtype: 'auto' as const } : fanOf ? { difficulty: 'easy' as const } : {}) }, catalog?.zones ?? []), [raw, catalog, game, fixed, fanOf]);
   const [hostPlays, setHostPlays] = useState(true);
   // Défi du jour déjà joué (sur cet appareil, ou sur le compte depuis un autre appareil) : rien avant demain.
   const [dailyDone, setDailyDone] = useState(() => game === 'daily' && dailyDoneHere());
