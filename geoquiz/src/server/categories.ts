@@ -35,6 +35,10 @@ export interface InternalQuestion {
   imageRef?: string; // photo d'un quiz créé : « quiz:<code>:<image> »
   imageFx?: 'logo' | 'zoom'; // logo de marque ; « zoom » : d'abord en gros plan (niveau difficile)
   letters?: { slots: number[]; tiles: string[]; given?: (string | null)[] }; // Marques : lettres à placer
+  stages?: string[]; // Ciné mystère : visuels 1 (détail), 2 (plan large), 3 (image entière)
+  startStage?: number;
+  fact?: Names; // explication montrée avec la réponse
+  source?: string;
   extraParams?: Record<string, string>; // paramètres identiques dans toutes les langues
   map?: MapSpec;
   highlight?: string;
@@ -1404,6 +1408,44 @@ const dailyCat: Category = {
   make() { throw new Error('défi du jour : voir dailyQuestions'); },
 };
 
+// ------------------------------------------------------------------ Ciné mystère
+// Questions du dossier V2 (visuels avec accord seulement). Facile : 3 propositions ; intermédiaire : 4 ;
+// difficile : une question sur deux à écrire, les autres à 5 propositions. Mode Détail : le visuel se dévoile en 3 temps.
+type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number };
+const STAGE_PTS = [1, 0.67, 0.34];
+export const cineStagePoints = (stage: number) => STAGE_PTS[Math.max(1, Math.min(3, stage)) - 1];
+export function cineQuestions(list: CineItem[], s: { count: number; difficulty: Difficulty; cine?: { pack: string; view: 'detail' | 'classic' } }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
+  const pack = s.cine?.pack ?? 'all';
+  const pool = list.filter((c) => pack === 'all' || c.packs.includes(pack));
+  // D'abord les questions du niveau choisi, puis les autres ; jamais deux fois le même film.
+  const lvl = { easy: 'easy', medium: 'medium', hard: 'hard' }[s.difficulty];
+  const order = [...shuffle(pool.filter((c) => c.diff === lvl && !avoid.includes(c.id)), rnd), ...shuffle(pool.filter((c) => c.diff !== lvl && !avoid.includes(c.id)), rnd), ...shuffle(pool.filter((c) => avoid.includes(c.id)), rnd)];
+  const films = new Set<string>();
+  const picks: CineItem[] = [];
+  for (const c of order) {
+    const f = c.film.toLowerCase();
+    if (films.has(f)) continue;
+    films.add(f); picks.push(c);
+    if (picks.length >= s.count) break;
+  }
+  const start = s.cine?.view === 'classic' ? 3 : 1;
+  const one = (t: string): Names => ({ fr: t, en: t, es: t, ar: t });
+  return picks.map((c, i) => {
+    const stages = [1, 2, 3].map((k) => `cine:${c.id}:${k}`);
+    const base = { category: 'cine', target: c.id, promptKey: 'cine.q', extraParams: { text: c.q }, imageRef: stages[start - 1], stages, startStage: start, fact: c.expl ? one(c.expl) : undefined, source: c.src || undefined, answer: one(c.answer) };
+    // Difficile : une question sur deux à écrire (fautes de frappe et accents tolérés).
+    if (s.difficulty === 'hard' && i % 2 === 0) {
+      const alts = [c.answer, c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
+      return { ...base, kind: 'type', attempts: 2, check: (v: string) => matches(v, alts) } as InternalQuestion;
+    }
+    const wrong = shuffle(c.opts.filter((o) => o !== c.answer), rnd).slice(0, s.difficulty === 'easy' ? 2 : s.difficulty === 'medium' ? 3 : 4);
+    const opts = shuffle([c.answer, ...wrong], rnd).map((o, k) => ({ id: `o${k}`, target: o, label: one(o) }));
+    const right = opts.find((o) => o.target === c.answer)!.id;
+    return { ...base, kind: 'mcq', options: opts, revealOption: right, attempts: 1, check: (v: string) => v === right } as InternalQuestion;
+  });
+}
+const cineCat: Category = { id: 'cine', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('cine'); } };
+
 // ------------------------------------------------------------------ partie express et test de niveau
 // Express : 5 questions de jeux différents, au niveau du joueur. Test de niveau : 6 questions de plus en plus dures.
 export const EXPRESS_GAMES = ['flags', 'capitals', 'countries', 'emoji', 'food', 'sport', 'space', 'animals', 'monuments', 'silhouettes', 'cinema', 'football', 'currencies', 'languages'];
@@ -1734,7 +1776,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, cineCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

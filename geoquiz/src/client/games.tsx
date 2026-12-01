@@ -118,6 +118,7 @@ export const FAMILIES: Family[] = [
     id: 'screens',
     tint: 'tint-violet',
     games: [
+      { id: 'cine', icon: 'clap', fresh: '2026-12-01' },
       { id: 'cinema', icon: 'clap' },
       { id: 'emoji', icon: 'smile' },
     ],

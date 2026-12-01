@@ -52,8 +52,9 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
           {q.aid.region && <span className="q-aid-region"><span aria-hidden="true">🌍</span> {t(`zone.s.${q.aid.region}`)}</span>}
         </div>
       )}
-      {q.image && q.imageFx && <div className={`brand-frame fx-${q.imageFx}`} key={q.image}><img className="brand-logo" src={`/api/img/${q.image}`} alt="" draggable={false} /></div>}
-      {q.image && !q.imageFx && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
+      {q.image && q.category === 'cine' && <div className={`cine-frame st-${q.stage ?? 3}`} key={q.image}><img src={`/api/img/${q.image}`} alt="" draggable={false} /></div>}
+      {q.image && q.category !== 'cine' && q.imageFx && <div className={`brand-frame fx-${q.imageFx}`} key={q.image}><img className="brand-logo" src={`/api/img/${q.image}`} alt="" draggable={false} /></div>}
+      {q.image && q.category !== 'cine' && !q.imageFx && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
       {q.shape && <Shape shape={q.shape} small={q.kind === 'map'} />}
       {q.clues && <Clues q={q} open={open} />}
     </div>
@@ -208,7 +209,13 @@ function Play({ q }: { q: QuestionMsg }) {
 
       {q.category === 'tables' && <RaceTrack players={s.room!.players} you={s.you} total={q.total} />}
 
-      <Prompt q={q} open={locked} />
+      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : q} open={locked} />
+      {q.category === 'cine' && (q.stage ?? 3) < 3 && !locked && (
+        <div className="cine-more">
+          <span className="cine-pts">{t('cine.pts', { s: '⭐'.repeat(4 - (q.stage ?? 3)) })}</span>
+          <button type="button" className="btn ghost" onClick={() => send({ t: 'more' })}>🔍 {t('cine.more')}</button>
+        </div>
+      )}
 
       {q.kind === 'pin' && q.map && <PinPlay q={q} locked={locked} reveal={reveal} mine={fb?.value} onSubmit={answer} />}
 
@@ -427,9 +434,9 @@ function Status({ q }: { q: QuestionMsg }) {
           {reveal?.credit && <small className="credit" dir="auto">{t('play.photo', { credit: reveal.credit })}</small>}
         </div>
         {reveal?.flag && <FlagImg token={reveal.flag} className="flag small" />}
-        {(!fb.correct || q.category === 'mapday') && reveal?.fact && <Fact text={reveal.fact} cat={q.category} />}
+        {(!fb.correct || q.category === 'mapday' || q.category === 'cine') && reveal?.fact && <Fact text={reveal.fact} cat={q.category} source={reveal.source} />}
         {room.settings.soloMode !== 'timed' && (
-          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} seconds={(!fb.correct || q.category === 'mapday') && reveal?.fact ? 0 : 3} />
+          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} seconds={(!fb.correct || q.category === 'mapday' || q.category === 'cine') && reveal?.fact ? 0 : 3} />
         )}
       </div>
     );
@@ -451,7 +458,7 @@ function Status({ q }: { q: QuestionMsg }) {
           {mine && mine.points > 0 && <span className="gain">{t('play.points', { n: mine.points })}</span>}
           {mine && mine.points < 0 && <span className="loss">{mine.points}</span>}
         </div>
-        {(!mine?.correct || q.category === 'mapday') && roundEnd.reveal.fact && <Fact text={roundEnd.reveal.fact} cat={q.category} />}
+        {(!mine?.correct || q.category === 'mapday' || q.category === 'cine') && roundEnd.reveal.fact && <Fact text={roundEnd.reveal.fact} cat={q.category} source={roundEnd.reveal.source} />}
         {mine?.bet !== undefined && mine.bet !== 0 && <p className={`bet-line ${mine.bet > 0 ? 'up' : 'down'}`}>{t(mine.bet > 0 ? 'wager.won' : 'wager.lost', { n: Math.abs(mine.bet).toLocaleString() })}</p>}
         {roundEnd.chests?.[s.you!] && <ChestCard chest={roundEnd.chests[s.you!]} q={q.index} />}
         {roundEnd.chests && <ChestNews chests={roundEnd.chests} you={s.you} />}
@@ -598,7 +605,7 @@ function Presenter({ q }: { q: QuestionMsg }) {
         <span className="answered">{s.progress ? t('play.answered', { a: s.progress.answered, n: s.progress.total }) : ''}</span>
         <Timer q={q} stopped={!!roundEnd} />
       </div>
-      <Prompt q={q} open={!!roundEnd} />
+      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : q} open={!!roundEnd} />
       <div className="presenter-body">
         {q.map && <MapView spec={q.map} highlight={q.highlight} marks={marks} pins={q.kind === 'pin' ? { target: reveal?.point } : undefined} t={t} />}
         {q.kind === 'mcq' && <Options q={q} correctId={reveal?.optionId} />}
@@ -636,12 +643,13 @@ function Presenter({ q }: { q: QuestionMsg }) {
  *  Un toucher avance tout de suite. */
 /** « Le savais-tu ? » après une erreur ; la question revient ensuite dans les révisions (compte). */
 const REVIEWED = new Set(['flags', 'capitals', 'countries', 'silhouettes', 'currencies', 'languages']);
-function Fact({ text, cat }: { text: string; cat?: string }) {
+function Fact({ text, cat, source }: { text: string; cat?: string; source?: string }) {
   const { t, me } = useApp();
   return (
     <div className="fact-card">
-      <strong>💡 {t('fact.title')}</strong>
+      <strong>{cat === 'cine' ? `🎬 ${t('cine.about')}` : `💡 ${t('fact.title')}`}</strong>
       <p dir="auto">{text}</p>
+      {source && /^https:\/\//.test(source) && <a className="small" href={source} target="_blank" rel="noopener noreferrer">{t('cine.source')} ↗</a>}
       {me && cat && REVIEWED.has(cat) && <small>🔁 {t('fact.review')}</small>}
     </div>
   );

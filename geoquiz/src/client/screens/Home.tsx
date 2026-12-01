@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { placementOffered, skipPlacement, startExpress, startPlacement } from '../level';
-import { useBrands } from '../brands';
+import { useBrands, useCineCount } from '../brands';
 import { AdventCard } from './Advent';
 import { adventVisible } from '../../shared/advent';
 import { FAMILIES, findGame, Icon, type GameDef } from '../games';
@@ -103,9 +103,10 @@ function Games() {
   // Jeux les plus joués cette semaine : une rangée en tête, et en premier dans chaque famille.
   const [popular, setPopular] = useState<string[]>([]);
   const brands = useBrands();
+  const cineN = useCineCount();
   useEffect(() => { loadPopular().then(setPopular); }, []);
   const rank = (id: string) => { const i = popular.indexOf(id); return i < 0 ? 999 : i; };
-  const families = FAMILIES.filter((f) => f.id !== 'today').map((f) => ({ ...f, games: f.games.map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.id) - rank(b.g.id) || a.i - b.i).map((x) => x.g) }));
+  const families = FAMILIES.filter((f) => f.id !== 'today').map((f) => ({ ...f, games: f.games.filter((g) => g.id !== 'cine' || (cineN ?? 0) >= 5).map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.id) - rank(b.g.id) || a.i - b.i).map((x) => x.g) }));
   const tintOf = new Map(families.flatMap((f) => f.games.map((g) => [g.id, f.tint] as const)).reverse());
   const top = popular.map((id) => families.flatMap((f) => f.games).find((g) => g.id === id && !g.soon)).filter((g): g is GameDef => !!g).filter((g, i, a) => a.indexOf(g) === i).slice(0, 8);
   const q = fold(query.trim());

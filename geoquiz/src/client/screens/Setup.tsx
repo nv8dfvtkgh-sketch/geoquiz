@@ -98,6 +98,8 @@ export function Setup() {
         </div>
       )}
 
+      {cfg.category === 'cine' && !editing && <CinePicker cfg={cfg} set={set} />}
+
       {cfg.category === 'regions' ? (
         <div className="row2">
           <label className="field">
@@ -170,7 +172,7 @@ export function Setup() {
           <label className="field">
             <span>{t('setup.count')}</span>
             <select value={cfg.count} onChange={(e) => set({ count: +e.target.value })}>
-              {[5, 10, 15, 20, 30, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+              {(cfg.category === 'cine' ? [5, 10] : [5, 10, 15, 20, 30, 50]).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           {showTime && (
@@ -285,4 +287,37 @@ function fix(c: Settings, zones: ZoneInfo[]): Settings {
   if (c.category === 'macities') return { ...c, zone: 'r:MA:groups' };
   const pref = c.category === 'regions' ? zones.find((z) => z.id === 'r:MA:groups') ?? zones.find((z) => z.categories.includes('regions')) : zones.find((z) => z.id === 'world');
   return { ...c, zone: pref?.id ?? 'world' };
+}
+
+/** Ciné mystère : pack (seulement ceux qui ont des images avec accord) et mode. */
+const CINE_PACKS = ['all', 'disney', 'connus', 'famille', 'anime', 'anime_cultes', '90', 'fr', 'affiches', 'halloween'];
+function CinePicker({ cfg, set }: { cfg: Settings; set: (p: Partial<Settings>) => void }) {
+  const { t } = useApp();
+  const [info, setInfo] = useState<{ count: number; packs: Record<string, number> } | null>(null);
+  useEffect(() => { fetch('/api/cine').then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} })); }, []);
+  const cine = cfg.cine ?? { pack: 'all', view: 'detail' as const };
+  const n = (p: string) => (p === 'all' ? info?.count ?? 0 : info?.packs[p] ?? 0);
+  if (info && info.count < 5) return <p className="cine-empty">🎬 {t('err.cine.empty')}</p>;
+  return (
+    <div className="cine-picker">
+      <fieldset className="seg-field">
+        <legend>{t('cine.pack')}</legend>
+        <div className="cine-packs">
+          {CINE_PACKS.filter((p) => n(p) >= 5).map((p) => (
+            <button type="button" key={p} aria-pressed={cine.pack === p} className={`cine-pack ${cine.pack === p ? 'on' : ''}`} onClick={() => set({ cine: { ...cine, pack: p } })}>
+              <span>{t(`cine.p.${p}`)}</span><small>{n(p)}</small>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="seg-field">
+        <legend>{t('cine.view')}</legend>
+        <div className="seg">
+          <button type="button" aria-pressed={cine.view === 'detail'} onClick={() => set({ cine: { ...cine, view: 'detail' } })}>🔍 {t('cine.detail')}</button>
+          <button type="button" aria-pressed={cine.view === 'classic'} onClick={() => set({ cine: { ...cine, view: 'classic' } })}>🖼️ {t('cine.classic')}</button>
+        </div>
+        <p className="hint">{t(cine.view === 'detail' ? 'cine.detailHint' : 'cine.classicHint')}</p>
+      </fieldset>
+    </div>
+  );
 }

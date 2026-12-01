@@ -435,7 +435,7 @@ export function Admin() {
   const [list, setList] = useState<any[] | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
-  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats' | 'advent' | 'logos'>('stats');
+  const [tab, setTab] = useState<'quizzes' | 'players' | 'feedback' | 'reports' | 'stats' | 'advent' | 'logos' | 'cine'>('stats');
   const [open, setOpen] = useState<any>(null);
   const [imgs, setImgs] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
@@ -535,19 +535,20 @@ export function Admin() {
       <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}>📊 {t('admin.tabStats')}</button>
       <button type="button" aria-pressed={tab === 'advent'} onClick={() => setTab('advent')}>🎄 {t('adv.title')}</button>
       <button type="button" aria-pressed={tab === 'logos'} onClick={() => setTab('logos')}>🏷️ {t('admin.tabLogos')}</button>
+      <button type="button" aria-pressed={tab === 'cine'} onClick={() => setTab('cine')}>🎬 {t('admin.tabCine')}</button>
       <button type="button" aria-pressed={tab === 'quizzes'} onClick={() => setTab('quizzes')}>{t('admin.tabQuizzes')}</button>
       <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>{t('admin.tabPlayers')}</button>
       <button type="button" aria-pressed={tab === 'feedback'} onClick={() => setTab('feedback')}>{t('admin.tabFeedback')}</button>
       <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>{t('admin.tabReports')}</button>
     </div>
   );
-  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats' || tab === 'advent' || tab === 'logos') {
+  if (tab === 'players' || tab === 'feedback' || tab === 'reports' || tab === 'stats' || tab === 'advent' || tab === 'logos' || tab === 'cine') {
     return (
       <div className="quizzes panel">
         <BackLink onClick={() => { history.replaceState(null, '', '/'); go('home'); }} label={t('setup.backHome')} />
         <h1>{t('admin.title')}</h1>
         {tabs}
-        {tab === 'logos' ? <LogosAdmin pwd={pwd} /> : tab === 'advent' ? <AdventAdmin pwd={pwd} /> : tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
+        {tab === 'cine' ? <CineAdmin pwd={pwd} /> : tab === 'logos' ? <LogosAdmin pwd={pwd} /> : tab === 'advent' ? <AdventAdmin pwd={pwd} /> : tab === 'stats' ? <StatsAdmin pwd={pwd} /> : tab === 'players' ? <PlayersAdmin pwd={pwd} /> : tab === 'reports' ? <ReportsAdmin pwd={pwd} /> : <FeedbackAdmin pwd={pwd} />}
       </div>
     );
   }
@@ -1105,6 +1106,95 @@ function LogosAdmin({ pwd }: { pwd: string }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Ciné mystère : import du dossier (lots .json), accord de l'ayant droit par groupe d'images. */
+function CineAdmin({ pwd }: { pwd: string }) {
+  const { t } = useApp();
+  const auth = { Authorization: `Bearer ${pwd}` };
+  const [list, setList] = useState<any[] | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [flt, setFlt] = useState({ q: '', prov: '', pack: '', st: '' });
+  const [note, setNote] = useState('');
+  const [prog, setProg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(60);
+  const load = () => api('/api/admin/cine', { headers: auth } as never).then((r) => setList(r.ok ? (r.data as any[]) : []));
+  useEffect(() => { load(); }, []);
+  const importFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr(''); setBusy(true);
+    let ok = 0, ko = 0, n = 0, total = 0;
+    const batches: any[][] = [];
+    for (const f of [...files]) {
+      try { const b = JSON.parse(await f.text()); if (b?.format === 'quizellige-cine' && Array.isArray(b.items)) { batches.push(b.items); total += b.items.length; } else ko++; } catch { ko++; }
+    }
+    for (const items of batches) for (const it of items) {
+      setProg(t('cine.a.importing', { n: ++n, total }));
+      const r = await api('/api/admin/cine', { method: 'POST', headers: auth, body: JSON.stringify(it) } as never);
+      if (r.ok) ok++; else ko++;
+    }
+    setBusy(false);
+    setProg(t('cine.a.imported', { ok, ko }));
+    load();
+  };
+  const rights = async (ok: boolean) => {
+    setErr(''); setBusy(true);
+    const r = await api('/api/admin/cine/rights', { method: 'POST', headers: auth, body: JSON.stringify({ ids: [...sel], ok, note }) } as never);
+    setBusy(false);
+    if (!r.ok) return setErr(t('logo.err'));
+    setProg(t('cine.a.bulkDone', { n: sel.size }));
+    load();
+  };
+  if (!list) return <div className="loading" />;
+  const provs = [...new Set(list.map((c) => c.prov).filter(Boolean))].sort() as string[];
+  const packs = [...new Set(list.flatMap((c) => c.packs))].sort() as string[];
+  const q = flt.q.trim().toLowerCase();
+  const shown = list.filter((c) => (!q || `${c.id} ${c.film} ${c.answer} ${c.note ?? ''}`.toLowerCase().includes(q))
+    && (!flt.prov || c.prov === flt.prov) && (!flt.pack || c.packs.includes(flt.pack)) && (!flt.st || (flt.st === 'ok' ? c.ok : !c.ok)));
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  return (
+    <div className="stack">
+      <p className="muted">{t('cine.a.hint')}</p>
+      <label className="btn ghost" style={{ alignSelf: 'flex-start' }}>📦 {t('cine.a.import')}<input type="file" accept="application/json,.json" multiple hidden disabled={busy} onChange={(e) => { importFiles(e.target.files); e.target.value = ''; }} /></label>
+      {prog && <p role="status">{prog}</p>}
+      {err && <p className="error">{err}</p>}
+      <h3>{t('cine.a.stats', { ok: list.filter((c) => c.ok).length, total: list.length })}</h3>
+      <div className="logo-filters">
+        <input type="search" value={flt.q} placeholder={t('cine.a.search')} onChange={(e) => setFlt({ ...flt, q: e.target.value })} />
+        <select value={flt.prov} onChange={(e) => setFlt({ ...flt, prov: e.target.value })}><option value="">{t('cine.a.allProv')}</option>{provs.map((p) => <option key={p} value={p}>{p} ({list.filter((c) => c.prov === p).length})</option>)}</select>
+        <select value={flt.pack} onChange={(e) => setFlt({ ...flt, pack: e.target.value })}><option value="">{t('cine.a.allPacks')}</option>{packs.map((p) => <option key={p} value={p}>{t(`cine.p.${p}`)} ({list.filter((c) => c.packs.includes(p)).length})</option>)}</select>
+        <select value={flt.st} onChange={(e) => setFlt({ ...flt, st: e.target.value })}><option value="">{t('cine.a.allStatus')}</option><option value="ok">{t('cine.a.okOnly')}</option><option value="wait">{t('cine.a.waitOnly')}</option></select>
+      </div>
+      <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" className="text-btn" onClick={() => setSel(new Set([...sel, ...shown.map((c) => c.id)]))}>{t('logo.selectShown', { n: shown.length })}</button>
+        {sel.size > 0 && <button type="button" className="text-btn" onClick={() => setSel(new Set())}>{t('logo.selectNone')}</button>}
+      </div>
+      {sel.size > 0 && (
+        <div className="logo-bulk">
+          <strong>{t('cine.a.selected', { n: sel.size })}</strong>
+          <div className="logo-bulk-row">
+            <input value={note} maxLength={200} placeholder={t('cine.a.note')} onChange={(e) => setNote(e.target.value)} />
+            <button type="button" className="btn primary" disabled={busy || !note.trim()} onClick={() => rights(true)}>✅ {t('cine.a.grant')}</button>
+          </div>
+          <div className="logo-bulk-row"><button type="button" className="text-btn danger" disabled={busy} onClick={() => rights(false)}>{t('cine.a.revoke')}</button></div>
+        </div>
+      )}
+      <div className="cine-admin-grid">
+        {shown.slice(0, more).map((c) => (
+          <label key={c.id} className={`cine-card ${sel.has(c.id) ? 'picked' : ''}`}>
+            <AdminImg src={`/api/admin/cine/${c.id}/3`} pwd={pwd} />
+            <span className="row" style={{ gap: 6 }}><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /> <b>{c.id}</b></span>
+            <span>{c.answer}</span>
+            <span className="muted">{c.prov}</span>
+            <span className={`st ${c.ok ? 'ok' : ''}`} title={c.note ?? c.rights}>{c.ok ? `✅ ${t('cine.a.ok')}` : `⏳ ${t('cine.a.wait')}`}</span>
+          </label>
+        ))}
+      </div>
+      {shown.length > more && <button type="button" className="btn ghost" onClick={() => setMore(more + 120)}>+ {shown.length - more}</button>}
     </div>
   );
 }

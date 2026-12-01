@@ -12,3 +12,14 @@ export function useBrands(): BrandsInfo | null {
   useEffect(() => { loadBrands().then(setB); }, []);
   return b;
 }
+
+/** Ciné mystère : nombre de questions jouables (images avec accord). Le jeu n'apparaît qu'à partir de 5. */
+let cineCache: Promise<number> | null = null;
+export function useCineCount(): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    cineCache ??= fetch('/api/cine').then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
+    cineCache.then(setN);
+  }, []);
+  return n;
+}

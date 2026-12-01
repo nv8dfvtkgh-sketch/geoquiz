@@ -75,7 +75,7 @@ test('saisie tolérante', () => {
 test('aucune question ne contient la réponse', async () => {
   for (const z of zones.values()) if (z.region) await ensureRegion(z.region.iso);
   for (const cat of Object.keys(CATEGORIES)) {
-    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement', 'mapday'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
+    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement', 'mapday', 'cine'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));
@@ -1850,4 +1850,27 @@ test('Le savais-tu ? : un fait pour chaque pays jouable', async () => {
   const { countries } = await import('../src/server/data');
   const missing = Object.entries(countries).filter(([, c]: any) => !c.dependency && !c.noQuiz).map(([k]) => k).filter((k) => !FACTS[k]?.fr);
   assert.deepEqual(missing, []);
+});
+
+test('Ciné mystère : 3 propositions en facile, 4 en intermédiaire, mélange écrit / 5 choix en difficile, un film une fois', async () => {
+  const { cineQuestions, cineStagePoints } = await import('../src/server/categories');
+  const list = Array.from({ length: 12 }, (_, i) => ({
+    id: `ANI${String(i + 1).padStart(3, '0')}`, q: 'De quel film provient cette image ?', opts: ['A', 'B', 'C', 'D', 'E'].map((x) => `${x}${i}`), answer: `C${i}`,
+    diff: i % 3 === 0 ? 'easy' : 'medium', film: i === 11 ? 'Film 0' : `Film ${i}`, packs: i < 6 ? ['disney'] : [], expl: 'Explication', src: 'https://exemple.org',
+  }));
+  const easy = cineQuestions(list, { count: 10, difficulty: 'easy' }, Math.random);
+  assert.equal(easy.length, 10);
+  assert.ok(easy.every((q) => q.kind === 'mcq' && q.options!.length === 3 && q.check(q.revealOption!)));
+  assert.equal(new Set(easy.map((q) => list.find((c) => c.id === q.target)!.film)).size, 10, 'un film une seule fois');
+  assert.ok(cineQuestions(list, { count: 5, difficulty: 'medium' }, Math.random).every((q) => q.options!.length === 4));
+  const hard = cineQuestions(list, { count: 6, difficulty: 'hard' }, Math.random);
+  assert.equal(hard.filter((q) => q.kind === 'type').length, 3);
+  const t = hard.find((q) => q.kind === 'type')!;
+  assert.ok(t.check(list.find((c) => c.id === t.target)!.answer.toLowerCase()));
+  assert.ok(hard.filter((q) => q.kind === 'mcq').every((q) => q.options!.length === 5));
+  // Pack et modes
+  assert.ok(cineQuestions(list, { count: 10, difficulty: 'easy', cine: { pack: 'disney', view: 'detail' } }, Math.random).every((q) => list.find((c) => c.id === q.target)!.packs.includes('disney')));
+  assert.equal(easy[0].startStage, 1);
+  assert.equal(cineQuestions(list, { count: 3, difficulty: 'easy', cine: { pack: 'all', view: 'classic' } }, Math.random)[0].startStage, 3);
+  assert.ok(cineStagePoints(1) > cineStagePoints(2) && cineStagePoints(2) > cineStagePoints(3));
 });

@@ -34,6 +34,7 @@ export interface Settings {
   bac?: import('./bac').BacConfig; // Petit Bac : catégories, manches, temps, lettres rares
   gm?: { div: import('./gm').GmDivision; stage: 'qualif' | import('./gm').GmStage }; // Geo Masters
   advent?: number; // calendrier de l'Avent : la case (1 à 24)
+  cine?: { pack: string; view: 'detail' | 'classic' }; // Ciné mystère : pack et mode (détail qui se dévoile, ou image entière)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -187,6 +188,7 @@ export interface QuestionMsg {
   imageFx?: 'logo' | 'zoom'; // logo de marque (« zoom » : d'abord en gros plan)
   /** Marques : cases (lettres par mot), lettres proposées et lettres déjà posées (niveau facile). */
   letters?: { slots: number[]; tiles: string[]; given?: (string | null)[] };
+  stage?: number; // Ciné mystère : 1 détail, 2 plan large, 3 image entière
   emoji?: string; // grand pictogramme (plats, animaux)
   sign?: string; // panneau du code de la route à dessiner
   kit?: KitSpec; // maillot à dessiner
@@ -207,6 +209,8 @@ export interface Reveal {
   point?: [number, number]; // « Où est-ce ? » : emplacement exact sur la carte
   order?: string[]; // frise : ordre correct des options
   fact?: string; // « Le savais-tu ? » sur le pays de la réponse
+  full?: string; // Ciné mystère : image entière, montrée avec la réponse
+  source?: string; // Ciné mystère : page source
 }
 
 export interface PlayerRound {
@@ -262,6 +266,7 @@ export type ClientMsg =
   | { t: 'bet'; q: number; pct: number }
   | { t: 'react'; e: number }
   | { t: 'pace'; f: number }
+  | { t: 'more' }
   | { t: 'salon'; team: number; value: string }
   | { t: 'bmove'; move: import('./boards').Move }
   | { t: 'banswer'; value: string }
@@ -270,6 +275,7 @@ export type ClientMsg =
 
 // Messages serveur → navigateur
 export type ServerMsg =
+  | { t: 'stage'; q: number; stage: number; image: string } // Ciné mystère : nouveau visuel (plan plus large)
   | { t: 'joined'; you: string; token: string; host: boolean; room: RoomSnapshot }
   | { t: 'reward'; reward: Reward }
   | { t: 'challenge'; code: string; results?: ChallengeEntry[]; by?: string }

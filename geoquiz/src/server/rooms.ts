@@ -16,7 +16,7 @@ import { BacGame } from './bacplay';
 import { gmCalendar, gmQuestions } from './gm';
 import { GM_DIVISIONS, GM_LIVE, GM_QUALIF, type GmDivision, type GmStage } from '../shared/gm';
 import { cleanBac } from '../shared/bac';
-import { CATEGORIES, brandQuestions, expressQuestions, mapdayQuestions, MAPDAY_MULT, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
+import { CATEGORIES, brandQuestions, cineQuestions, cineStagePoints, expressQuestions, mapdayQuestions, MAPDAY_MULT, customQuestions, dailyQuestions, adventQuestions, setAdventOverride, triviaQuestions, TRIVIA_COUNT, hiddenFor, localize, overlaps, shuffle, survivalQuestions, weekCatKids, monthCatKids, type InternalQuestion } from './categories';
 import type { QuizContent } from './quizzes';
 import { activeEvent, countries, ensureRegion, extras, regionLoaded, zones } from './data';
 import { ensurePhotos, ensureSounds, mediaOff, mediaSnapshot, photosLoaded, restoreMedia, setMediaOff, type MediaSnapshot } from './photos';
@@ -45,6 +45,7 @@ export const config: {
   loadAdvent: (day: number) => Promise<{ tier: number; q: Names; a: Names[]; e?: string }[] | null>;
   /** Marques du monde : logos ajoutés par l'administration. */
   loadLogos: () => Promise<{ id: string; name: { fr: string; en: string; es: string }; cat: string }[]>;
+  loadCine: () => Promise<any[]>;
   /** Copie durable des médias trouvés sur Wikimedia (photos, sons), par jeu. */
   loadMedia: (group: string) => Promise<MediaSnapshot | null>;
   saveMedia: (group: string, snap: MediaSnapshot) => Promise<void>;
@@ -52,7 +53,7 @@ export const config: {
   gmResult: (live: { season: string; div: GmDivision; stage: GmStage }, ranking: { token: string; name: string; score: number }[]) => Promise<void>;
 } = {
   gmResult: async () => {},
-  loadReview: async () => [], loadAdvent: async () => null, loadLogos: async () => [], loadMedia: async () => null, saveMedia: async () => {},
+  loadReview: async () => [], loadAdvent: async () => null, loadLogos: async () => [], loadCine: async () => [], loadMedia: async () => null, saveMedia: async () => {},
   maxPlayers: 50, loadQuiz: async () => null, recordGame: async () => null,
   createChallenge: async () => null, loadChallenge: async () => null, addChallengeResult: async () => null,
 };
@@ -77,7 +78,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
+export const challengeable = (cat: string) => cat !== 'cine' && cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -129,6 +130,8 @@ interface Round {
   buzzed?: string; // mode Buzzer : premier joueur à avoir trouvé
   doubles?: Set<string>; // Challenge Trivia : joueurs qui ont joué « points ×2 »
   fifty?: Set<string>; // … et le 50/50
+  stage?: Map<string, number>; // Ciné mystère : visuel atteint par chaque joueur (1 à 3)
+  stageTimers?: ReturnType<typeof setTimeout>[];
 }
 
 // Aléatoire cryptographique standard (disponible dans Node 20+ et dans Cloudflare Workers).
@@ -173,6 +176,7 @@ export function validSettings(s: any): Settings | null {
     ...(cat.id === 'gm' ? gmClean(s) : {}),
     ...(s.mode === 'salon' && cat.qtypes.includes('mcq') ? { qtype: 'mcq' as const } : {}),
     ...(cat.id === 'mapday' ? { count: 5, qtype: 'map' as const } : {}),
+    ...(cat.id === 'cine' ? { cine: { pack: typeof s.cine?.pack === 'string' && /^[a-z0-9_]{1,30}$/.test(s.cine.pack) ? s.cine.pack : 'all', view: s.cine?.view === 'classic' ? 'classic' as const : 'detail' as const }, count: clamp(s.count, 5, 10, 10) } : {}),
     ...(cat.id === 'placement' ? { count: 6, qtype: 'mcq' as const, difficulty: 'medium' as const } : {}),
     ...(cat.id === 'express' ? { qtype: 'mcq' as const, count: clamp(s.count, 3, 10, 5) } : {}),
     ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
@@ -299,6 +303,7 @@ export class Room {
   reviewToken?: string;
   reviewItems?: { c: string; t: string; z: string }[];
   adventLoaded?: number;
+  cineList?: any[]; // Ciné mystère : questions avec accord
   logoList?: { id: string; name: { fr: string; en: string; es: string }; cat: string }[];
   /** Devoir de classe joué (« CODE:id ») et tournoi du vendredi. */
   assignment?: string;
@@ -643,6 +648,9 @@ export class Room {
         this.sendProgress();
         break;
       }
+      case 'more':
+        if (this.state === 'question' && this.round?.q.stages && !this.round.answers.get(m.id)?.done) this.setStage(m, this.stageOf(m) + 1);
+        break;
       case 'pace':
         // Temps adapté (confort) : 1, 1,5 ou 2 fois le temps, pris en compte à la question suivante.
         if ([1, 1.5, 2].includes(msg.f) && m.role === 'player') { m.pace = msg.f === 1 ? undefined : msg.f; this.broadcastRoom(); }
@@ -715,6 +723,14 @@ export class Room {
       });
       return;
     }
+    if (this.settings.category === 'cine' && !this.cineList) {
+      config.loadCine().then((l) => {
+        const pack = this.settings.cine?.pack ?? 'all';
+        if (l.filter((c) => pack === 'all' || c.packs?.includes(pack)).length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'cine.empty' });
+        this.cineList = l; this.start();
+      }).catch(() => this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'cine.empty' }));
+      return;
+    }
     if (this.settings.category === 'brands' && !this.logoList) {
       config.loadLogos().then((l) => {
         if (l.length < 4) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'brands.empty' });
@@ -740,6 +756,7 @@ export class Room {
     this.questions = retry ? retry
       : this.quizContent ? customQuestions(this.settings.quiz!, this.quizContent, Math.random)
       : this.logoList ? brandQuestions(this.logoList, this.settings, Math.random, this.avoid)
+      : this.cineList ? cineQuestions(this.cineList, this.settings, Math.random, this.avoid)
       : this.challengeItems ? this.challengeQuestions()
       : this.reviewItems ? this.reviewQuestions() : drawQuestions(this.settings, Math.random, this.avoid, [...new Set([...this.members.values()].map((m) => m.lang))], this.hasKid());
     // Une revanche ne repose pas les mêmes questions.
@@ -878,12 +895,18 @@ export class Room {
     if (q.flagIso) tok(q.flagIso);
     if (q.aidIso) tok(q.aidIso);
     if (q.imageRef) flagTokens[q.imageRef] = this.flagToken(q.imageRef);
+    for (const ref of q.stages ?? []) flagTokens[ref] ??= this.flagToken(ref);
     for (const o of q.options ?? []) if (o.flagIso) tok(o.flagIso);
     const slowest = Math.max(1, ...this.players().map((p) => p.pace ?? 1));
     this.round = {
       q, sentAt: now, deadline: timed ? now + this.settings.timeLimit * 1000 * slowest : null,
       answers: new Map(), msgByLang: {}, revealByLang: {}, flagTokens,
     };
+    if (q.stages) {
+      this.round.stage = new Map();
+      // À plusieurs, le visuel s'élargit pour tout le monde toutes les 7 secondes.
+      if (this.kind !== 'solo' && (q.startStage ?? 3) < 3) this.round.stageTimers = [2, 3].filter((k) => k > (q.startStage ?? 1)).map((k) => setTimeout(() => this.advanceAll(k), (k - (q.startStage ?? 1)) * 7000));
+    }
     this.state = 'question';
     this.broadcastRoom();
     this.broadcast((m) => ({ t: 'question', q: this.questionFor(m.lang, m) }));
@@ -1058,6 +1081,18 @@ export class Room {
   }
 
   /** Question traduite, sans la réponse. */
+  /** Ciné mystère : visuel atteint par un joueur (temps écoulé, ou « Voir plus »). */
+  stageOf(m?: Member) { const r = this.round!; return Math.max(r.q.startStage ?? 3, (m && r.stage?.get(m.id)) ?? 0); }
+  setStage(m: Member, k: number) {
+    const r = this.round;
+    if (!r?.q.stages || k <= this.stageOf(m) || k > 3) return;
+    r.stage!.set(m.id, k);
+    m.conn?.send({ t: 'stage', q: this.qIndex, stage: k, image: r.flagTokens[r.q.stages[k - 1]] });
+  }
+  advanceAll(k: number) {
+    if (this.state !== 'question' || !this.round?.q.stages) return;
+    for (const m of this.members.values()) if (!this.round.answers.get(m.id)?.done) this.setStage(m, k);
+  }
   /** Fin du temps d'un joueur : celle de la manche, réduite pour ceux qui n'ont pas demandé plus de temps. */
   limitOf(m?: Member) { return this.settings.timeLimit * 1000 * (m?.pace ?? 1); }
   deadlineOf(m?: Member) { const r = this.round!; return r.deadline ? r.sentAt + this.limitOf(m) : null; }
@@ -1067,7 +1102,8 @@ export class Room {
     const remaining = dl ? Math.max(0, dl - Date.now()) : null;
     const timeLimit = r.deadline ? this.limitOf(m) : null;
     const cached = r.msgByLang[lang];
-    if (cached) return { ...cached, remaining, timeLimit };
+    const st = r.q.stages ? { stage: this.stageOf(m), image: r.flagTokens[r.q.stages[this.stageOf(m) - 1]] } : {};
+    if (cached) return { ...cached, remaining, timeLimit, ...st };
     const q = r.q;
     const noHelp = this.settings.difficulty === 'hard';
     const msg: QuestionMsg = {
@@ -1100,7 +1136,7 @@ export class Room {
       endsIn: this.gmEndsAt ? Math.max(0, this.gmEndsAt - Date.now()) : undefined,
     };
     r.msgByLang[lang] = msg;
-    return msg;
+    return { ...msg, ...(r.q.stages ? { stage: this.stageOf(m), image: r.flagTokens[r.q.stages[this.stageOf(m) - 1]] } : {}) };
   }
 
   revealFor(lang: Lang): Reveal {
@@ -1115,7 +1151,9 @@ export class Room {
       credit: q.credit,
       point: q.point,
       order: q.order,
-      fact: FACTS_VALIDATED && FACT_GAMES.has(q.category) && q.target ? FACTS[q.target.split('|')[0]]?.[lang] : undefined,
+      full: q.stages ? r.flagTokens[q.stages[2]] : undefined,
+      source: q.source,
+      fact: q.fact ? localize(q.fact, lang) : FACTS_VALIDATED && FACT_GAMES.has(q.category) && q.target ? FACTS[q.target.split('|')[0]]?.[lang] : undefined,
     };
     r.revealByLang[lang] = rv;
     return rv;
@@ -1148,6 +1186,8 @@ export class Room {
         a.points = Math.round((500 + 500 * speed) * a.credit);
         // Carte du jour : 0 à 100 selon la distance, multiplié (total sur 1 000), sans bonus de vitesse.
         if (this.settings.category === 'mapday') a.points = Math.round(a.credit * 100) * (MAPDAY_MULT[this.qIndex] ?? 1);
+        // Ciné mystère, mode Détail : trouvé au détail = tous les points, au plan large ≈ 2/3, sur l'image entière ≈ 1/3.
+        if (r.q.stages && (r.q.startStage ?? 3) < 3) a.points = Math.round(a.points * cineStagePoints(this.stageOf(m)));
       }
       // Challenge Trivia : série de 3 bonnes réponses et joker « ×2 » doublent les points.
       if (this.settings.category === 'trivia' && a.points > 0) {
@@ -1209,6 +1249,7 @@ export class Room {
   endRound() {
     const r = this.round;
     if (!r || this.state !== 'question') return;
+    for (const tm of r.stageTimers ?? []) clearTimeout(tm);
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.state = 'reveal';

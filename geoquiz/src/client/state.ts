@@ -102,6 +102,9 @@ function onServer(s: State, m: ServerMsg): State {
       const screen = s.screen === 'home' || s.screen === 'quick' ? s.screen : screenFor(m.room, s.screen);
       return { ...s, room: m.room, isHost: m.room.hostId === s.you, screen: s.room ? screen : s.screen };
     }
+    case 'stage':
+      // Ciné mystère : le visuel s'élargit (Voir plus, ou toutes les 7 secondes à plusieurs).
+      return s.question?.index === m.q ? { ...s, question: { ...s.question, image: m.image, stage: m.stage } } : s;
     case 'question': {
       const same = s.question?.index === m.q.index && s.room?.state !== 'lobby';
       return {
