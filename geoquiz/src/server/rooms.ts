@@ -78,7 +78,10 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'cine' && cat !== 'series' && cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
+/** Question à étapes : visuel qui s'élargit (Ciné, Séries) ou indices écrits (Quiz de fans). */
+const staged = (q: InternalQuestion) => !!(q.stages || q.hintStages);
+export const cineDomain = (id: string) => (id.startsWith('SER') ? 'series' : id.startsWith('FAN') ? 'fans' : 'cine');
+export const challengeable = (cat: string) => cat !== 'cine' && cat !== 'series' && cat !== 'fans' && cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -176,7 +179,7 @@ export function validSettings(s: any): Settings | null {
     ...(cat.id === 'gm' ? gmClean(s) : {}),
     ...(s.mode === 'salon' && cat.qtypes.includes('mcq') ? { qtype: 'mcq' as const } : {}),
     ...(cat.id === 'mapday' ? { count: 5, qtype: 'map' as const } : {}),
-    ...(cat.id === 'cine' || cat.id === 'series' ? { cine: { pack: typeof s.cine?.pack === 'string' && /^[a-z0-9_]{1,30}$/.test(s.cine.pack) ? s.cine.pack : 'all', view: s.cine?.view === 'classic' ? 'classic' as const : 'detail' as const }, count: clamp(s.count, 5, 10, 10) } : {}),
+    ...(cat.id === 'cine' || cat.id === 'series' || cat.id === 'fans' ? { cine: { pack: typeof s.cine?.pack === 'string' && /^[a-z0-9_]{1,30}$/.test(s.cine.pack) ? s.cine.pack : 'all', view: s.cine?.view === 'classic' ? 'classic' as const : 'detail' as const }, count: clamp(s.count, 5, 10, 10) } : {}),
     ...(cat.id === 'placement' ? { count: 6, qtype: 'mcq' as const, difficulty: 'medium' as const } : {}),
     ...(cat.id === 'express' ? { qtype: 'mcq' as const, count: clamp(s.count, 3, 10, 5) } : {}),
     ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
@@ -649,7 +652,7 @@ export class Room {
         break;
       }
       case 'more':
-        if (this.state === 'question' && this.round?.q.stages && !this.round.answers.get(m.id)?.done) this.setStage(m, this.stageOf(m) + 1);
+        if (this.state === 'question' && this.round && staged(this.round.q) && !this.round.answers.get(m.id)?.done) this.setStage(m, this.stageOf(m) + 1);
         break;
       case 'pace':
         // Temps adapté (confort) : 1, 1,5 ou 2 fois le temps, pris en compte à la question suivante.
@@ -723,13 +726,14 @@ export class Room {
       });
       return;
     }
-    if ((this.settings.category === 'cine' || this.settings.category === 'series') && !this.cineList) {
+    if ((this.settings.category === 'cine' || this.settings.category === 'series' || this.settings.category === 'fans') && !this.cineList) {
       config.loadCine().then((all) => {
-        const series = this.settings.category === 'series';
-        // Séries avec un joueur de moins de 13 ans : seulement les questions pour toute la famille (âge 0).
-        const kids = series && this.hasKid();
-        const l = all.filter((c) => String(c.id).startsWith('SER') === series && (!kids || (c.age ?? 18) < 10));
-        if (kids && l.length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'series.teen' });
+        const dom = this.settings.category;
+        const series = dom === 'series';
+        // Séries et Quiz de fans avec un joueur de moins de 13 ans : seulement les questions pour toute la famille.
+        const kids = dom !== 'cine' && this.hasKid();
+        const l = all.filter((c) => cineDomain(String(c.id)) === dom && (!kids || (c.age ?? 18) < 10));
+        if (kids && l.length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: `${dom}.teen` });
         const pack = this.settings.cine?.pack ?? 'all';
         if (l.filter((c) => pack === 'all' || c.packs?.includes(pack)).length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'cine.empty' });
         this.cineList = l; this.start();
@@ -907,7 +911,7 @@ export class Room {
       q, sentAt: now, deadline: timed ? now + this.settings.timeLimit * 1000 * slowest : null,
       answers: new Map(), msgByLang: {}, revealByLang: {}, flagTokens,
     };
-    if (q.stages) {
+    if (staged(q)) {
       this.round.stage = new Map();
       // À plusieurs, le visuel s'élargit pour tout le monde toutes les 7 secondes.
       if (this.kind !== 'solo' && (q.startStage ?? 3) < 3) this.round.stageTimers = [2, 3].filter((k) => k > (q.startStage ?? 1)).map((k) => setTimeout(() => this.advanceAll(k), (k - (q.startStage ?? 1)) * 7000));
@@ -1090,13 +1094,20 @@ export class Room {
   stageOf(m?: Member) { const r = this.round!; return Math.max(r.q.startStage ?? 3, (m && r.stage?.get(m.id)) ?? 0); }
   setStage(m: Member, k: number) {
     const r = this.round;
-    if (!r?.q.stages || k <= this.stageOf(m) || k > 3) return;
+    if (!r || !staged(r.q) || k <= this.stageOf(m) || k > 3) return;
     r.stage!.set(m.id, k);
-    m.conn?.send({ t: 'stage', q: this.qIndex, stage: k, image: r.flagTokens[r.q.stages[k - 1]] });
+    m.conn?.send({ t: 'stage', q: this.qIndex, ...this.stageView(m) });
   }
   advanceAll(k: number) {
-    if (this.state !== 'question' || !this.round?.q.stages) return;
+    if (this.state !== 'question' || !this.round || !staged(this.round.q)) return;
     for (const m of this.members.values()) if (!this.round.answers.get(m.id)?.done) this.setStage(m, k);
+  }
+  /** Étape atteinte par un joueur : visuel (Ciné, Séries) ou indices écrits déjà dévoilés (Quiz de fans). */
+  stageView(m?: Member, lang?: Lang): { stage?: number; image?: string; hints?: string[] } {
+    const r = this.round!, q = r.q, k = this.stageOf(m);
+    if (q.stages) return { stage: k, image: r.flagTokens[q.stages[k - 1]] };
+    if (q.hintStages) return { stage: k, hints: q.hintStages.slice(0, k).map((h) => localize(h, lang ?? m?.lang ?? 'fr')) };
+    return {};
   }
   /** Fin du temps d'un joueur : celle de la manche, réduite pour ceux qui n'ont pas demandé plus de temps. */
   limitOf(m?: Member) { return this.settings.timeLimit * 1000 * (m?.pace ?? 1); }
@@ -1107,8 +1118,7 @@ export class Room {
     const remaining = dl ? Math.max(0, dl - Date.now()) : null;
     const timeLimit = r.deadline ? this.limitOf(m) : null;
     const cached = r.msgByLang[lang];
-    const st = r.q.stages ? { stage: this.stageOf(m), image: r.flagTokens[r.q.stages[this.stageOf(m) - 1]] } : {};
-    if (cached) return { ...cached, remaining, timeLimit, ...st };
+    if (cached) return { ...cached, remaining, timeLimit, ...this.stageView(m, lang) };
     const q = r.q;
     const noHelp = this.settings.difficulty === 'hard';
     const msg: QuestionMsg = {
@@ -1141,7 +1151,7 @@ export class Room {
       endsIn: this.gmEndsAt ? Math.max(0, this.gmEndsAt - Date.now()) : undefined,
     };
     r.msgByLang[lang] = msg;
-    return { ...msg, ...(r.q.stages ? { stage: this.stageOf(m), image: r.flagTokens[r.q.stages[this.stageOf(m) - 1]] } : {}) };
+    return { ...msg, ...this.stageView(m, lang) };
   }
 
   revealFor(lang: Lang): Reveal {
@@ -1157,6 +1167,7 @@ export class Room {
       point: q.point,
       order: q.order,
       full: q.stages ? r.flagTokens[q.stages[2]] : undefined,
+      hints: q.hintStages?.map((h) => localize(h, lang)),
       source: q.source,
       fact: q.fact ? localize(q.fact, lang) : FACTS_VALIDATED && FACT_GAMES.has(q.category) && q.target ? FACTS[q.target.split('|')[0]]?.[lang] : undefined,
     };
@@ -1192,7 +1203,7 @@ export class Room {
         // Carte du jour : 0 à 100 selon la distance, multiplié (total sur 1 000), sans bonus de vitesse.
         if (this.settings.category === 'mapday') a.points = Math.round(a.credit * 100) * (MAPDAY_MULT[this.qIndex] ?? 1);
         // Ciné mystère, mode Détail : trouvé au détail = tous les points, au plan large ≈ 2/3, sur l'image entière ≈ 1/3.
-        if (r.q.stages && (r.q.startStage ?? 3) < 3) a.points = Math.round(a.points * cineStagePoints(this.stageOf(m)));
+        if (staged(r.q) && (r.q.startStage ?? 3) < 3) a.points = Math.round(a.points * cineStagePoints(this.stageOf(m)));
       }
       // Challenge Trivia : série de 3 bonnes réponses et joker « ×2 » doublent les points.
       if (this.settings.category === 'trivia' && a.points > 0) {

@@ -193,6 +193,7 @@ export interface QuestionMsg {
   sign?: string; // panneau du code de la route à dessiner
   kit?: KitSpec; // maillot à dessiner
   sound?: string; // jeton d'un enregistrement (cris d'animaux)
+  hints?: string[]; // Quiz de fans : indices déjà dévoilés (1 à 3)
   clues?: string[]; // « Qui suis-je ? » : indices, du plus dur au plus facile
   options?: QOption[];
   attempts: number;
@@ -210,6 +211,7 @@ export interface Reveal {
   order?: string[]; // frise : ordre correct des options
   fact?: string; // « Le savais-tu ? » sur le pays de la réponse
   full?: string; // Ciné mystère : image entière, montrée avec la réponse
+  hints?: string[]; // Quiz de fans : les trois indices
   source?: string; // Ciné mystère : page source
 }
 
@@ -275,7 +277,7 @@ export type ClientMsg =
 
 // Messages serveur → navigateur
 export type ServerMsg =
-  | { t: 'stage'; q: number; stage: number; image: string } // Ciné mystère : nouveau visuel (plan plus large)
+  | { t: 'stage'; q: number; stage?: number; image?: string; hints?: string[] } // Ciné mystère : nouveau visuel (plan plus large) ; Quiz de fans : indice suivant
   | { t: 'joined'; you: string; token: string; host: boolean; room: RoomSnapshot }
   | { t: 'reward'; reward: Reward }
   | { t: 'challenge'; code: string; results?: ChallengeEntry[]; by?: string }

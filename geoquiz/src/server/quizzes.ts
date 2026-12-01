@@ -18,11 +18,14 @@ function cleanCineTr(t: any, n: number): CineMeta['tr'] {
     const x = t[l];
     if (!x || typeof x !== 'object') continue;
     const opts = Array.isArray(x.opts) && x.opts.length === n ? x.opts.map((o: unknown) => clean(o, 120)) : undefined;
-    out[l] = { q: clean(x.q, 200) || undefined, opts, answer: clean(x.answer, 120) || undefined, expl: clean(x.expl, 400) || undefined };
+    const hints = Array.isArray(x.hints) && x.hints.length === 3 ? x.hints.map((h: unknown) => clean(h, 80)) : undefined;
+    out[l] = { q: clean(x.q, 200) || undefined, opts, answer: clean(x.answer, 120) || undefined, expl: clean(x.expl, 400) || undefined, hints };
   }
   return Object.keys(out).length ? out : undefined;
 }
 export const isSeries = (id: string) => id.startsWith('SER');
+/** Jeu d'une question : Ciné mystère, Séries mystère (SER…) ou Quiz de fans (FAN…). */
+export const cineDomainOf = (id: string): 'cine' | 'series' | 'fans' => (id.startsWith('SER') ? 'series' : id.startsWith('FAN') ? 'fans' : 'cine');
 export interface KV {
   get<T = unknown>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
@@ -93,8 +96,11 @@ export interface CineMeta {
   age?: number; // âge conseillé
   noImg?: boolean; // question sans visuel : pas de droits d'image à demander
   qt?: string; // genre de question (année, chronologie, chaîne…) pour varier une partie
+  hints?: string[]; // Quiz de fans : 3 indices écrits, du plus vague au plus précis
 }
-export interface CineLang { q?: string; opts?: string[]; answer?: string; expl?: string }
+/** Visuel d'une collection du Quiz de fans (logo ou affiche, avec la référence de l'accord). */
+export interface FanCover { pack: string; ok: boolean; note?: string; at: number }
+export interface CineLang { q?: string; opts?: string[]; answer?: string; expl?: string; hints?: string[] }
 export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
 export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string; /** nom de la marque écrit dans le logo : sert seulement à « De quel pays vient la marque ? » */ named?: boolean; /** pays d'origine (ISO 2) */ country?: string; /** pack (groupe de logos, ex. un accord commun) */ pack?: string }
 const LOGO_TILES = new Set(['sportcult', 'brands']);
@@ -233,12 +239,12 @@ export class QuizService {
   }
   async cinePlayable(): Promise<CineMeta[]> { return (await this.cineAll()).filter((c) => c.ok); }
   async cineImage(id: string, stage: number) {
-    if (!/^[A-Z]{3,6}\d{3}$/.test(id) || ![1, 2, 3].includes(stage)) return undefined;
+    if (!/^[A-Z]{3,6}\d{3,4}$/.test(id) || ![1, 2, 3].includes(stage)) return undefined;
     return this.kv.get<{ type: string; b64: string }>(`cine:img:${id}:${stage}`);
   }
   async cineAdd(b: any) {
     const id = String(b?.id ?? '');
-    if (!/^[A-Z]{3,6}\d{3}$/.test(id)) throw new QuizError('cine.badId');
+    if (!/^[A-Z]{3,6}\d{3,4}$/.test(id)) throw new QuizError('cine.badId');
     const opts = Array.isArray(b?.opts) ? b.opts.map((x: unknown) => clean(x, 120)).filter(Boolean).slice(0, 5) : [];
     const answer = clean(b?.answer, 120);
     if (opts.length < 4 || !opts.includes(answer)) throw new QuizError('cine.badOptions');
@@ -260,6 +266,7 @@ export class QuizService {
       age: Number.isInteger(b?.age) ? Math.max(0, Math.min(18, b.age)) : undefined,
       noImg: noImg || undefined,
       qt: clean(b?.qt, 30) || undefined,
+      hints: Array.isArray(b?.hints) && b.hints.length === 3 && b.hints.every((h: unknown) => clean(h, 80)) ? b.hints.map((h: unknown) => clean(h, 80)) : undefined,
       alts: Array.isArray(b?.alts) ? b.alts.map((x: unknown) => clean(x, 120)).filter(Boolean).slice(0, 8) : undefined,
       ok: old?.ok ?? noImg, note: old?.note ?? (noImg ? 'Question sans visuel (texte original Quizellige)' : undefined),
     };
@@ -288,9 +295,41 @@ export class QuizService {
     this.cineCache = null;
     return { ok: true };
   }
+  // Quiz de fans : visuel de chaque collection (logo ou affiche fourni par l'administrateur).
+  // Affiché seulement une fois l'accord de l'ayant droit noté (ok = true).
+  async fansCovers(all = false): Promise<FanCover[]> {
+    const l = (await this.kv.get<FanCover[]>('fans:covers')) ?? [];
+    return all ? l : l.filter((c) => c.ok);
+  }
+  async fansCoverImage(pack: string, all = false) {
+    if (!/^fans_\d{2}$/.test(pack) || !(await this.fansCovers(all)).some((c) => c.pack === pack)) return undefined;
+    return this.kv.get<{ type: string; b64: string }>(`fans:cover:${pack}`);
+  }
+  async fansCoverSet(b: any) {
+    const pack = String(b?.pack ?? '');
+    if (!/^fans_\d{2}$/.test(pack)) throw new QuizError('cine.badId');
+    const l = await this.fansCovers(true);
+    const old = l.find((c) => c.pack === pack);
+    if (b?.img) {
+      const m = String(b.img).match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!m) throw new QuizError('quiz.badImage');
+      if (m[2].length > 700_000) throw new QuizError('quiz.imageTooBig');
+      await this.kv.put(`fans:cover:${pack}`, { type: `image/${m[1]}`, b64: m[2] });
+    } else if (!old) throw new QuizError('quiz.badImage');
+    const ok = b?.ok === true, note = clean(b?.note, 200) || old?.note;
+    if (ok && !note) throw new QuizError('cine.noNote');
+    const c: FanCover = { pack, ok, note, at: Date.now() };
+    await this.kv.put('fans:covers', [...l.filter((x) => x.pack !== pack), c].sort((a, z) => a.pack.localeCompare(z.pack)));
+    return c;
+  }
+  async fansCoverDel(pack: string) {
+    await this.kv.put('fans:covers', (await this.fansCovers(true)).filter((c) => c.pack !== pack));
+    await this.kv.delete(`fans:cover:${pack}`);
+    return { ok: true };
+  }
   /** Public : packs jouables (questions avec accord). */
-  async cineInfo(domain: 'cine' | 'series' = 'cine', kids = false) {
-    const list = (await this.cinePlayable()).filter((c) => isSeries(c.id) === (domain === 'series') && (!kids || (c.age ?? 18) < 10));
+  async cineInfo(domain: 'cine' | 'series' | 'fans' = 'cine', kids = false) {
+    const list = (await this.cinePlayable()).filter((c) => cineDomainOf(c.id) === domain && (!kids || (c.age ?? 18) < 10));
     const packs: Record<string, number> = {};
     for (const c of list) for (const p of c.packs.length ? c.packs : ['_all']) packs[p] = (packs[p] ?? 0) + 1;
     return { count: list.length, packs };
@@ -435,12 +474,20 @@ export async function quizRoute(
     }
 
     if (path === '/api/brands' && method === 'GET') return { status: 200, json: await svc.brandsInfo() };
-    if (path === '/api/cine' && method === 'GET') return { status: 200, json: await svc.cineInfo(query.get('d') === 'series' ? 'series' : 'cine', query.get('kids') === '1') };
+    if (path === '/api/cine' && method === 'GET') return { status: 200, json: await svc.cineInfo(query.get('d') === 'series' ? 'series' : query.get('d') === 'fans' ? 'fans' : 'cine', query.get('kids') === '1') };
+    if (path === '/api/fans/covers' && method === 'GET') return { status: 200, json: (await svc.fansCovers()).map((c) => c.pack) };
+    m = path.match(/^\/api\/fans\/cover\/(fans_\d{2})$/);
+    if (m && method === 'GET') { const img = await svc.fansCoverImage(m[1]); return img ? { status: 200, image: img } : { status: 404 }; }
+    if (path === '/api/admin/fans/covers' && method === 'GET') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.fansCovers(true) }; }
+    if (path === '/api/admin/fans/cover' && method === 'POST') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.fansCoverSet(await body()) }; }
+    m = path.match(/^\/api\/admin\/fans\/cover\/(fans_\d{2})$/);
+    if (m && method === 'GET') { if (!adminOk) return { status: 401 }; const img = await svc.fansCoverImage(m[1], true); return img ? { status: 200, image: img } : { status: 404 }; }
+    if (m && method === 'DELETE') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.fansCoverDel(m[1]) }; }
     if (path === '/api/admin/cine' && method === 'GET') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineAll() }; }
     if (path === '/api/admin/cine' && method === 'POST') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineAdd(await body()) }; }
     if (path === '/api/admin/cine/rights' && method === 'POST') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineRights(await body()) }; }
     if (path === '/api/admin/cine/delete' && method === 'POST') { if (!adminOk) return { status: 401 }; const b = await body(); return { status: 200, json: await svc.cineDel(Array.isArray(b?.ids) ? b.ids : []) }; }
-    m = path.match(/^\/api\/admin\/cine\/([A-Z]{3,6}\d{3})\/(1|2|3)$/);
+    m = path.match(/^\/api\/admin\/cine\/([A-Z]{3,6}\d{3,4})\/(1|2|3)$/);
     if (m && method === 'GET') { if (!adminOk) return { status: 401 }; const img = await svc.cineImage(m[1], +m[2]); return img ? { status: 200, image: img } : { status: 404 }; }
     if (path === '/api/brands/collection' && method === 'GET') return { status: 200, json: await svc.collection() };
     m = path.match(/^\/api\/brand-logo\/([A-Za-z0-9]{10})$/);

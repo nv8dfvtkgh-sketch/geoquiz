@@ -75,7 +75,7 @@ test('saisie tolérante', () => {
 test('aucune question ne contient la réponse', async () => {
   for (const z of zones.values()) if (z.region) await ensureRegion(z.region.iso);
   for (const cat of Object.keys(CATEGORIES)) {
-    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement', 'mapday', 'cine', 'series'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
+    if (['custom', 'daily', 'review', 'board', 'bac', 'brands', 'express', 'placement', 'mapday', 'cine', 'series', 'fans'].includes(cat) || cat.startsWith('rev_') || CATEGORIES[cat].media) continue; // quiz créés, photos et sons : tests dédiés plus bas
     const zone = [...zones.values()].find((z) => z.info.categories.includes(cat))!;
     for (const qtype of ['map', 'mcq', 'type'] as const) {
       const qs = drawQuestions(settings({ category: cat, zone: zone.info.id, qtype }));
@@ -1899,4 +1899,59 @@ test('Séries : une question « Laquelle de ces séries… » garde toujours ses
   const qs = cineQuestions(list, { count: 8, difficulty: 'hard' }, Math.random);
   assert.ok(qs.every((q) => q.kind === 'mcq' && q.options!.length === 5));
   assert.ok(qs.length <= 8);
+});
+
+test('Quiz de fans : 3 indices écrits, dévoilés un à un ; 3, 2 puis 1 étoile ; collections à part', async () => {
+  const { config } = await import('../src/server/rooms');
+  const { QuizService } = await import('../src/server/quizzes');
+  const mem = new Map<string, unknown>();
+  const svc = new QuizService({
+    get: async (k) => mem.get(k) as any, put: async (k, v) => void mem.set(k, JSON.parse(JSON.stringify(v))),
+    delete: async (k) => void mem.delete(k), list: async (p) => [...mem.keys()].filter((k) => k.startsWith(p)),
+  });
+  for (let i = 0; i < 12; i++) {
+    await svc.cineAdd({ id: `FAN${String(1000 + i)}`, q: `Question ${i} ?`, opts: ['Rachel', 'Ross', 'Monica', 'Joey', 'Phoebe'], answer: 'Rachel', diff: 'easy', film: `FAN${i}`,
+      packs: [i < 10 ? 'fans_01' : 'fans_12'], expl: 'Fait', src: 'https://exemple.org', hints: ['Café', 'Tablier', 'New York'], age: 13,
+      tr: { en: { q: `Question EN ${i}?`, opts: ['Rachel', 'Ross', 'Monica', 'Joey', 'Phoebe'], hints: ['Coffee', 'Apron', 'New York'] } } });
+  }
+  await svc.cineAdd({ id: 'SERTXT999', q: 'Série ?', opts: ['A', 'B', 'C', 'D', 'E'], answer: 'A', diff: 'easy', film: 'X', packs: [], expl: '', src: '' });
+  assert.equal((await svc.cineInfo('fans')).count, 12, 'jouables sans visuel tiers');
+  assert.equal((await svc.cineInfo('fans')).packs.fans_01, 10);
+  assert.equal((await svc.cineInfo('series')).count, 1, 'les séries restent à part');
+  assert.equal((await svc.cineInfo('fans', true)).count, 0, 'moins de 13 ans : seulement les collections pour tous');
+  // Visuel de collection : invisible tant que l'accord n'est pas noté.
+  const png = 'data:image/png;base64,' + Buffer.from('logo').toString('base64');
+  await assert.rejects(svc.fansCoverSet({ pack: 'fans_01', img: png, ok: true }), /cine.noNote/);
+  await svc.fansCoverSet({ pack: 'fans_01', img: png, ok: false });
+  assert.deepEqual(await svc.fansCovers(), []);
+  assert.ok(await svc.fansCoverImage('fans_01', true));
+  assert.equal(await svc.fansCoverImage('fans_01'), undefined);
+  await svc.fansCoverSet({ pack: 'fans_01', ok: true, note: 'Accord écrit du 2 décembre' });
+  assert.deepEqual((await svc.fansCovers()).map((c) => c.pack), ['fans_01']);
+
+  config.loadCine = () => svc.cinePlayable();
+  const solo = create('solo', settings({ category: 'fans', zone: 'world', difficulty: 'easy', count: 5, cine: { pack: 'fans_01', view: 'detail' } } as any));
+  const k = client();
+  onMessage(k.conn, create('solo', settings({ category: 'fans', zone: 'world', count: 5 } as any)).code, { t: 'join', name: 'Lou', lang: 'fr' });
+  await new Promise((res) => setTimeout(res, 30));
+  assert.equal(k.last('error')?.code, 'fans.teen', 'moins de 13 ans : collections pour tous seulement');
+  const a = client();
+  onMessage(a.conn, solo.code, { t: 'join', name: 'Ana', lang: 'en', kid: false });
+  await new Promise((res) => setTimeout(res, 30));
+  const q = a.last('question')!.q;
+  assert.equal(q.stage, 1);
+  assert.deepEqual(q.hints, ['Coffee'], 'premier indice seulement, dans la langue du joueur');
+  assert.equal(q.image, undefined);
+  assert.ok(solo.questions.every((x) => x.target < 'FAN1010'), 'la collection choisie seulement');
+  onMessage(a.conn, solo.code, { t: 'more' } as any);
+  const st = a.last('stage')!;
+  assert.equal(st.stage, 2);
+  assert.deepEqual(st.hints, ['Coffee', 'Apron']);
+  const right = q.options!.find((o) => o.label === 'Rachel')!.id;
+  onMessage(a.conn, solo.code, { t: 'answer', q: q.index, value: right });
+  const res = a.last('feedback')!;
+  assert.ok(res.correct);
+  const full = 500 + 500; // sans chrono, tous les points de vitesse
+  assert.equal(res.points, Math.round(full * 0.67), '2 étoiles au deuxième indice');
+  assert.deepEqual(solo.revealFor('en').hints, ['Coffee', 'Apron', 'New York']);
 });

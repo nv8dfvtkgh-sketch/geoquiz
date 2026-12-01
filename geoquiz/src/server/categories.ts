@@ -38,6 +38,7 @@ export interface InternalQuestion {
   letters?: { slots: number[]; tiles: string[]; given?: (string | null)[] }; // Marques : lettres à placer
   stages?: string[]; // Ciné mystère : visuels 1 (détail), 2 (plan large), 3 (image entière)
   startStage?: number;
+  hintStages?: Names[]; // Quiz de fans : 3 indices écrits, dévoilés un à un (3, 2 puis 1 point)
   fact?: Names; // explication montrée avec la réponse
   source?: string;
   extraParams?: Record<string, string>; // paramètres identiques dans toutes les langues
@@ -1412,8 +1413,8 @@ const dailyCat: Category = {
 // ------------------------------------------------------------------ Ciné mystère
 // Questions du dossier V2 (visuels avec accord seulement). Facile : 3 propositions ; intermédiaire : 4 ;
 // difficile : une question sur deux à écrire, les autres à 5 propositions. Mode Détail : le visuel se dévoile en 3 temps.
-type CineLang = { q?: string; opts?: string[]; answer?: string; expl?: string };
-type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[]; tr?: { en?: CineLang; es?: CineLang }; noImg?: boolean; qt?: string };
+type CineLang = { q?: string; opts?: string[]; answer?: string; expl?: string; hints?: string[] };
+type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[]; tr?: { en?: CineLang; es?: CineLang }; noImg?: boolean; qt?: string; hints?: string[] };
 const STAGE_PTS = [1, 0.67, 0.34];
 export const cineStagePoints = (stage: number) => STAGE_PTS[Math.max(1, Math.min(3, stage)) - 1];
 export function cineQuestions(list: CineItem[], s: { count: number; difficulty: Difficulty; cine?: { pack: string; view: 'detail' | 'classic' } }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
@@ -1445,9 +1446,11 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
     const en = c.tr?.en, es = c.tr?.es;
     const optName = (o: string) => { const k = c.opts.indexOf(o); return tri(o, en?.opts?.[k], es?.opts?.[k]); };
     const stages = c.noImg ? undefined : [1, 2, 3].map((k) => `cine:${c.id}:${k}`);
+    // Quiz de fans : pas de visuel, trois indices écrits (le premier tout de suite).
+    const hintStages = !stages && c.hints?.length === 3 ? c.hints.map((h, k) => tri(h, en?.hints?.[k], es?.hints?.[k])) : undefined;
     const base = {
       category: 'cine', target: c.id, promptKey: 'cine.q', promptText: tri(c.q, en?.q, es?.q),
-      imageRef: stages?.[start - 1], stages, startStage: stages ? start : 3,
+      imageRef: stages?.[start - 1], stages, hintStages, startStage: stages ? start : hintStages ? 1 : 3,
       fact: c.expl ? tri(c.expl, en?.expl, es?.expl) : undefined, source: c.src || undefined, answer: optName(c.answer),
     };
     // Difficile : une question sur deux à écrire (fautes de frappe et accents tolérés).
@@ -1465,6 +1468,7 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
 }
 const cineCat: Category = { id: 'cine', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('cine'); } };
 const seriesCat: Category = { ...cineCat, id: 'series' };
+const fansCat: Category = { ...cineCat, id: 'fans' };
 
 // ------------------------------------------------------------------ partie express et test de niveau
 // Express : 5 questions de jeux différents, au niveau du joueur. Test de niveau : 6 questions de plus en plus dures.
@@ -1796,7 +1800,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, cineCat, seriesCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, cineCat, seriesCat, fansCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

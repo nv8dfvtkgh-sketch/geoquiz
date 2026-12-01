@@ -57,7 +57,24 @@ function Prompt({ q, open = false }: { q: QuestionMsg; open?: boolean }) {
       {q.image && q.category !== 'cine' && !q.imageFx && <img className={`quiz-photo ${q.kind === 'pin' ? 'with-map' : ''}`} src={`/api/img/${q.image}`} alt="" draggable={false} />}
       {q.shape && <Shape shape={q.shape} small={q.kind === 'map'} />}
       {q.clues && <Clues q={q} open={open} />}
+      {q.hints && <HintCards q={q} />}
     </div>
+  );
+}
+
+/** Quiz de fans : trois cartes d'indices ; les cartes encore fermées montrent ce qu'elles rapportent. */
+function HintCards({ q }: { q: QuestionMsg }) {
+  const { t } = useApp();
+  const shown = q.hints ?? [];
+  return (
+    <ol className="fan-hints" aria-live="polite">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className={i < shown.length ? 'on' : ''} style={{ '--i': i } as React.CSSProperties}>
+          <b aria-hidden="true">{i + 1}</b>
+          {i < shown.length ? <span dir="auto">{shown[i]}</span> : <span className="fan-locked">{t('fans.locked')}</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -209,11 +226,11 @@ function Play({ q }: { q: QuestionMsg }) {
 
       {q.category === 'tables' && <RaceTrack players={s.room!.players} you={s.you} total={q.total} />}
 
-      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : q} open={locked} />
+      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : reveal?.hints ? { ...q, hints: reveal.hints, stage: 3 } : q} open={locked} />
       {q.category === 'cine' && (q.stage ?? 3) < 3 && !locked && (
         <div className="cine-more">
           <span className="cine-pts">{t('cine.pts', { s: '⭐'.repeat(4 - (q.stage ?? 3)) })}</span>
-          <button type="button" className="btn ghost" onClick={() => send({ t: 'more' })}>🔍 {t('cine.more')}</button>
+          <button type="button" className="btn ghost" onClick={() => send({ t: 'more' })}>{q.hints ? `💡 ${t('fans.more')}` : `🔍 ${t('cine.more')}`}</button>
         </div>
       )}
 
@@ -605,7 +622,7 @@ function Presenter({ q }: { q: QuestionMsg }) {
         <span className="answered">{s.progress ? t('play.answered', { a: s.progress.answered, n: s.progress.total }) : ''}</span>
         <Timer q={q} stopped={!!roundEnd} />
       </div>
-      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : q} open={!!roundEnd} />
+      <Prompt q={reveal?.full ? { ...q, image: reveal.full, stage: 3 } : reveal?.hints ? { ...q, hints: reveal.hints, stage: 3 } : q} open={!!roundEnd} />
       <div className="presenter-body">
         {q.map && <MapView spec={q.map} highlight={q.highlight} marks={marks} pins={q.kind === 'pin' ? { target: reveal?.point } : undefined} t={t} />}
         {q.kind === 'mcq' && <Options q={q} correctId={reveal?.optionId} />}

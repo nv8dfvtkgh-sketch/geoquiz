@@ -17,13 +17,13 @@ export function useBrands(): BrandsInfo | null {
 let cineCache: Promise<number> | null = null;
 /** Moins de 13 ans (ou âge pas donné) : Séries limitées au pack Pour toute la famille. */
 export const kidAge = () => { try { const a = localStorage.getItem('gq.age'); return a !== '13-17' && a !== '18+'; } catch { return true; } };
-const seriesCacheBox: { p: Promise<number> | null } = { p: null };
-export function useCineCount(domain: 'cine' | 'series' = 'cine'): number | null {
+const seriesCacheBox: Record<string, Promise<number> | undefined> = {};
+export function useCineCount(domain: 'cine' | 'series' | 'fans' = 'cine'): number | null {
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
-    if (domain === 'series') {
-      seriesCacheBox.p ??= fetch(`/api/cine?d=series${kidAge() ? '&kids=1' : ''}`).then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
-      seriesCacheBox.p.then(setN);
+    if (domain !== 'cine') {
+      seriesCacheBox[domain] ??= fetch(`/api/cine?d=${domain}${kidAge() ? '&kids=1' : ''}`).then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
+      seriesCacheBox[domain]!.then(setN);
       return;
     }
     cineCache ??= fetch('/api/cine').then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);

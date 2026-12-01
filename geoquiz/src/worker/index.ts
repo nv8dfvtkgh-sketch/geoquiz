@@ -216,7 +216,7 @@ export default {
         // Quiz créés et espace d'administration : traités par le Durable Object des quiz.
         // Comptes joueurs, progression et classement : Durable Object des comptes.
         if (p.startsWith('/api/account') || p.startsWith('/api/auth/') || p === '/api/leaderboard' || p === '/api/daily' || p === '/api/advent' || p === '/api/feedback' || p === '/api/report' || p === '/api/play' || p === '/api/popular' || p.startsWith('/api/admin/reports') || p.startsWith('/api/admin/stats') || p === '/api/league' || p === '/api/album' || p === '/api/referral' || p.startsWith('/api/class') || p.startsWith('/api/challenge/') || p.startsWith('/api/admin/users') || p.startsWith('/api/admin/feedback')) return accountsStub(env).fetch(request);
-        if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p === '/api/brands/collection' || p === '/api/cine' || p.startsWith('/api/brand-logo/')) return quizStub(env).fetch(request);
+        if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p === '/api/brands/collection' || p === '/api/cine' || p.startsWith('/api/fans/') || p.startsWith('/api/brand-logo/')) return quizStub(env).fetch(request);
         if (p === '/api/map/world') return json(worldJson, 200, 'public, max-age=86400');
         m = p.match(/^\/api\/map\/region\/([A-Z]{2})\/(groups|subs)$/);
         if (m) {

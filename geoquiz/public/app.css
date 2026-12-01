@@ -2766,3 +2766,27 @@ html[data-marks] .opt.bad::after, html[data-marks] .lq-opt.bad::after { content:
 .cine-card.picked { outline: 3px solid var(--accent); }
 .cine-card .st { align-self: flex-start; font-weight: 700; font-size: .72rem; border-radius: 6px; padding: 1px 6px; background: var(--fill); }
 .cine-card .st.ok { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+
+/* Quiz de fans : collections (logo ou affiche quand l'accord est noté) et trois cartes d'indices. */
+.fans-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr)); gap: 8px; }
+.fans-pack { border: 0; background: var(--card); color: var(--ink); box-shadow: var(--shadow); border-radius: 14px; padding: 8px 8px 10px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; font: 600 .86rem/1.2 var(--font-ui); cursor: pointer; text-align: start; min-width: 0; }
+.fans-cover { aspect-ratio: 16 / 10; border-radius: 10px; background: var(--fill); display: grid; place-items: center; overflow: hidden; }
+.fans-cover img { width: 100%; height: 100%; object-fit: contain; padding: 6px; box-sizing: border-box; }
+.fans-cover b { font: 800 1.2rem/1 var(--font-ui); color: var(--ink-2); letter-spacing: .02em; }
+.fans-name { overflow-wrap: anywhere; }
+.fans-pack small { color: var(--ink-2); font-weight: 500; }
+.fans-pack.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.fans-pack.on .fans-cover { background: color-mix(in srgb, var(--accent) 18%, var(--fill)); }
+.fan-hints { list-style: none; margin: 4px auto 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 560px); }
+.fan-hints li { min-height: 74px; border-radius: 14px; padding: 10px; background: var(--fill); color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; justify-content: space-between; font-size: .95rem; text-align: start; }
+.fan-hints li b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--card); font-size: .75rem; }
+.fan-hints li.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); animation: clue-in .35s both; font-weight: 600; }
+.fan-hints li.on b { background: var(--hl); color: #1D1D1F; }
+.fan-locked { font-size: .8rem; font-weight: 500; }
+@media (max-width: 420px) { .fan-hints { grid-template-columns: 1fr; } .fan-hints li { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .fan-hints li.on { animation: none; } }
+.fans-admin { background: var(--paper-2); border-radius: 14px; padding: 10px 12px; }
+.fans-admin summary { cursor: pointer; }
+.fans-admin .fans-cover { height: 96px; aspect-ratio: auto; }
+.fans-admin .fans-cover b { font-size: .75rem; font-weight: 600; }
+.cine-txt { height: 96px; overflow: hidden; border-radius: 10px; background: var(--fill); padding: 8px; font-size: .78rem; line-height: 1.3; }

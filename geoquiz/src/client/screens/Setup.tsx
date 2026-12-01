@@ -100,6 +100,7 @@ export function Setup() {
       )}
 
       {(cfg.category === 'cine' || cfg.category === 'series') && !editing && <CinePicker cfg={cfg} set={set} series={cfg.category === 'series'} />}
+      {cfg.category === 'fans' && !editing && <FansPicker cfg={cfg} set={set} />}
 
       {cfg.category === 'regions' ? (
         <div className="row2">
@@ -173,7 +174,7 @@ export function Setup() {
           <label className="field">
             <span>{t('setup.count')}</span>
             <select value={cfg.count} onChange={(e) => set({ count: +e.target.value })}>
-              {(cfg.category === 'cine' || cfg.category === 'series' ? [5, 10] : [5, 10, 15, 20, 30, 50]).map((n) => <option key={n} value={n}>{n}</option>)}
+              {(cfg.category === 'cine' || cfg.category === 'series' || cfg.category === 'fans' ? [5, 10] : [5, 10, 15, 20, 30, 50]).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           {showTime && (
@@ -288,6 +289,55 @@ function fix(c: Settings, zones: ZoneInfo[]): Settings {
   if (c.category === 'macities') return { ...c, zone: 'r:MA:groups' };
   const pref = c.category === 'regions' ? zones.find((z) => z.id === 'r:MA:groups') ?? zones.find((z) => z.categories.includes('regions')) : zones.find((z) => z.id === 'world');
   return { ...c, zone: pref?.id ?? 'world' };
+}
+
+/** Quiz de fans : une collection par univers (série, film, musique, club), avec son visuel quand l'accord est noté. */
+export const FANS_PACKS: Record<string, [string, string, string]> = {
+  fans_01: ['Friends', 'Friends', 'Friends'], fans_02: ['Game of Thrones', 'Game of Thrones', 'Juego de tronos'], fans_03: ['Breaking Bad', 'Breaking Bad', 'Breaking Bad'],
+  fans_04: ['Better Call Saul', 'Better Call Saul', 'Better Call Saul'], fans_05: ['La Casa de Papel', 'Money Heist', 'La casa de papel'], fans_06: ['Stranger Things', 'Stranger Things', 'Stranger Things'],
+  fans_07: ['Les Simpson', 'The Simpsons', 'Los Simpson'], fans_08: ['Naruto', 'Naruto', 'Naruto'], fans_09: ['One Piece', 'One Piece', 'One Piece'], fans_10: ['Dragon Ball Z', 'Dragon Ball Z', 'Dragon Ball Z'],
+  fans_11: ['Pokémon', 'Pokémon', 'Pokémon'], fans_12: ['Harry Potter', 'Harry Potter', 'Harry Potter'], fans_13: ['Le Seigneur des anneaux', 'The Lord of the Rings', 'El Señor de los Anillos'],
+  fans_14: ['Marvel', 'Marvel', 'Marvel'], fans_15: ['Fast & Furious', 'Fast & Furious', 'Fast & Furious'], fans_16: ['Mission Cléopâtre', 'Mission Cleopatra', 'Misión Cleopatra'],
+  fans_17: ['Le Dîner de cons', 'The Dinner Game', 'La cena de los idiotas'], fans_18: ['Les Visiteurs', 'The Visitors', 'Los visitantes'], fans_19: ['Les Bronzés font du ski', 'French Fried Vacation 2', 'Les Bronzés font du ski'],
+  fans_20: ['Daft Punk', 'Daft Punk', 'Daft Punk'], fans_21: ['Queen', 'Queen', 'Queen'], fans_22: ['IAM', 'IAM', 'IAM'], fans_23: ['BTS', 'BTS', 'BTS'],
+  fans_24: ['Real Madrid', 'Real Madrid', 'Real Madrid'], fans_25: ['FC Barcelone', 'FC Barcelona', 'FC Barcelona'], fans_26: ['PSG', 'PSG', 'PSG'], fans_27: ['OM', 'Marseille', 'Olympique de Marsella'],
+  fans_28: ['Raja et Wydad', 'Raja & Wydad', 'Raja y Wydad'], fans_29: ['Botola', 'Botola', 'Botola'], fans_30: ['Maroc pop', 'Moroccan pop culture', 'Cultura pop marroquí'],
+  fans_31: ['Qui suis-je ? Sport', 'Sports: who am I?', '¿Quién soy? Deporte'], fans_32: ['Le crossover impossible', 'The impossible crossover', 'El crossover imposible'],
+  fans_33: ['Original ou remake ?', 'Original or remake?', '¿Original o remake?'], fans_34: ['Duel de générations', 'Generation clash', 'Duelo de generaciones'],
+};
+export const fansPackName = (p: string, lang: string) => (FANS_PACKS[p] ?? [p, p, p])[lang === 'es' ? 2 : lang === 'fr' ? 0 : 1];
+/** Initiales d'une collection, en attendant son logo ou son affiche. */
+const fansInitials = (name: string) => name.replace(/^(Les?|La|L’|The|El|Los) /, '').split(/[\s&]+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
+function FansPicker({ cfg, set }: { cfg: Settings; set: (p: Partial<Settings>) => void }) {
+  const { t, lang } = useApp();
+  const [info, setInfo] = useState<{ count: number; packs: Record<string, number> } | null>(null);
+  const [covers, setCovers] = useState<string[]>([]);
+  useEffect(() => {
+    fetch(`/api/cine?d=fans${kidAge() ? '&kids=1' : ''}`).then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} }));
+    fetch('/api/fans/covers').then((r) => r.json()).then((l) => setCovers(Array.isArray(l) ? l : [])).catch(() => {});
+  }, []);
+  const cine = cfg.cine ?? { pack: 'all', view: 'detail' as const };
+  const n = (p: string) => (p === 'all' ? info?.count ?? 0 : info?.packs[p] ?? 0);
+  if (info && info.count < 5) return <p className="cine-empty">⭐ {t('err.cine.empty')}</p>;
+  // Une collection n'apparaît qu'à partir de 10 questions (une partie complète).
+  const packs = Object.keys(FANS_PACKS).filter((p) => n(p) >= 10);
+  return (
+    <div className="cine-picker">
+      <fieldset className="seg-field">
+        <legend>{t('fans.pack')}</legend>
+        <div className="fans-packs">
+          {['all', ...packs].map((p) => (
+            <button type="button" key={p} aria-pressed={cine.pack === p} className={`fans-pack ${cine.pack === p ? 'on' : ''}`} onClick={() => set({ cine: { pack: p, view: 'detail' } })}>
+              <span className="fans-cover" aria-hidden="true">{covers.includes(p) ? <img src={`/api/fans/cover/${p}`} alt="" loading="lazy" /> : <b>{p === 'all' ? '★' : fansInitials(fansPackName(p, lang))}</b>}</span>
+              <span className="fans-name">{p === 'all' ? t('fans.all') : fansPackName(p, lang)}</span>
+              <small>{t('fans.count', { n: n(p) })}</small>
+            </button>
+          ))}
+        </div>
+        <p className="hint">{t('fans.hint')}</p>
+      </fieldset>
+    </div>
+  );
 }
 
 /** Ciné mystère : pack (seulement ceux qui ont des images avec accord) et mode. */

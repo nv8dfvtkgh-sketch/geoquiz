@@ -104,7 +104,7 @@ function onServer(s: State, m: ServerMsg): State {
     }
     case 'stage':
       // Ciné mystère : le visuel s'élargit (Voir plus, ou toutes les 7 secondes à plusieurs).
-      return s.question?.index === m.q ? { ...s, question: { ...s.question, image: m.image, stage: m.stage } } : s;
+      return s.question?.index === m.q ? { ...s, question: { ...s.question, image: m.image, stage: m.stage, hints: m.hints } } : s;
     case 'question': {
       const same = s.question?.index === m.q.index && s.room?.state !== 'lobby';
       return {

@@ -221,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       if (r) return send(res, r.status, r.text ?? JSON.stringify(r.json ?? {}), r.type ?? 'application/json');
       return send(res, 404, '{}');
     }
-    if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p === '/api/brands/collection' || p === '/api/cine' || p.startsWith('/api/brand-logo/')) {
+    if (p.startsWith('/api/quizzes') || p.startsWith('/api/admin/') || p === '/api/brands' || p === '/api/brands/collection' || p === '/api/cine' || p.startsWith('/api/fans/') || p.startsWith('/api/brand-logo/')) {
       const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const r = await quizRoute(quizzes, req.method ?? 'GET', p, url.searchParams,
         async () => JSON.parse(await readBody(req, 12_000_000)), ADMIN_PASSWORD ? safeEqual(auth, ADMIN_PASSWORD) : null);

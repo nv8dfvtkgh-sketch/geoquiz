@@ -2,6 +2,7 @@
 import { loadBrands } from '../brands';
 const loadBrandsFresh = () => loadBrands(true);
 import { setAdventDemo } from './Advent';
+import { FANS_PACKS, fansPackName } from './Setup';
 import { Fragment, useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type RoomKind, type Settings } from '../../shared/protocol';
 import { createGame } from '../net';
@@ -1111,8 +1112,74 @@ function LogosAdmin({ pwd }: { pwd: string }) {
 }
 
 /** Ciné mystère : import du dossier (lots .json), accord de l'ayant droit par groupe d'images. */
+/** Quiz de fans : logo ou affiche de chaque collection, montré dans le jeu une fois l'accord noté. */
+async function coverData(f: File): Promise<string> {
+  // Toute image (SVG compris) est redessinée en WebP, 800 px au plus : fichier léger et sans script.
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+    for (const max of [800, 600, 420]) {
+      const k = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+      const c = document.createElement('canvas');
+      c.width = Math.round((img.naturalWidth || max) * k); c.height = Math.round((img.naturalHeight || max) * k);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const d = c.toDataURL('image/webp', 0.88);
+      if (d.length < 650_000) return d.startsWith('data:image/webp') ? d : c.toDataURL('image/png');
+    }
+    throw new Error('big');
+  } finally { URL.revokeObjectURL(url); }
+}
+function FansCovers({ pwd, counts }: { pwd: string; counts: Record<string, number> }) {
+  const { t, lang } = useApp();
+  const auth = { Authorization: `Bearer ${pwd}` };
+  const [list, setList] = useState<{ pack: string; ok: boolean; note?: string; at: number }[] | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState('');
+  const [open, setOpen] = useState(false);
+  const load = () => api('/api/admin/fans/covers', { headers: auth } as never).then((r) => setList(r.ok ? (r.data as any[]) : []));
+  useEffect(() => { load(); }, []);
+  const save = async (pack: string, b: { img?: string; ok?: boolean }) => {
+    setMsg('');
+    const cur = list?.find((c) => c.pack === pack);
+    const r = await api('/api/admin/fans/cover', { method: 'POST', headers: auth, body: JSON.stringify({ pack, ok: b.ok ?? cur?.ok ?? false, note: notes[pack] ?? cur?.note ?? '', img: b.img }) } as never);
+    setMsg(r.ok ? t('admin.fansSaved') : t('logo.err'));
+    load();
+  };
+  const upload = async (pack: string, f?: File) => { if (f) try { await save(pack, { img: await coverData(f) }); } catch { setMsg(t('logo.err')); } };
+  const del = async (pack: string) => { await api(`/api/admin/fans/cover/${pack}`, { method: 'DELETE', headers: auth } as never); load(); };
+  return (
+    <details className="fans-admin" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary><strong>⭐ {t('admin.fansCovers')}</strong> <span className="muted">({list?.filter((c) => c.ok).length ?? 0}/{Object.keys(FANS_PACKS).length})</span></summary>
+      <p className="muted">{t('admin.fansCoversHint')}</p>
+      {msg && <p role="status">{msg}</p>}
+      {open && list && (
+        <div className="cine-admin-grid">
+          {Object.keys(FANS_PACKS).map((p) => {
+            const c = list.find((x) => x.pack === p);
+            return (
+              <div key={p} className="cine-card">
+                {c ? <AdminImg src={`/api/admin/fans/cover/${p}?v=${c.at}`} pwd={pwd} /> : <div className="fans-cover"><b>{t('admin.fansNone')}</b></div>}
+                <b>{fansPackName(p, lang)}</b>
+                <span className="muted">{t('fans.count', { n: counts[p] ?? 0 })}</span>
+                <label className="text-btn">🖼️ {t('admin.fansUpload')}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => { upload(p, e.target.files?.[0]); e.target.value = ''; }} /></label>
+                {c && <>
+                  <input value={notes[p] ?? c.note ?? ''} maxLength={200} placeholder={t('admin.fansNote')} onChange={(e) => setNotes({ ...notes, [p]: e.target.value })} />
+                  <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={c.ok} disabled={!c.ok && !(notes[p] ?? c.note ?? '').trim()} onChange={(e) => save(p, { ok: e.target.checked })} /> {t('admin.fansOk')}</label>
+                  <span className={`st ${c.ok ? 'ok' : ''}`}>{c.ok ? `✅ ${t('cine.a.ok')}` : `⏳ ${t('cine.a.wait')}`}</span>
+                  <button type="button" className="text-btn danger" onClick={() => del(p)}>{t('admin.fansRemove')}</button>
+                </>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </details>
+  );
+}
+
 function CineAdmin({ pwd }: { pwd: string }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const auth = { Authorization: `Bearer ${pwd}` };
   const [list, setList] = useState<any[] | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -1168,7 +1235,7 @@ function CineAdmin({ pwd }: { pwd: string }) {
       <div className="logo-filters">
         <input type="search" value={flt.q} placeholder={t('cine.a.search')} onChange={(e) => setFlt({ ...flt, q: e.target.value })} />
         <select value={flt.prov} onChange={(e) => setFlt({ ...flt, prov: e.target.value })}><option value="">{t('cine.a.allProv')}</option>{provs.map((p) => <option key={p} value={p}>{p} ({list.filter((c) => src(c) === p).length})</option>)}</select>
-        <select value={flt.pack} onChange={(e) => setFlt({ ...flt, pack: e.target.value })}><option value="">{t('cine.a.allPacks')}</option>{packs.map((p) => <option key={p} value={p}>{t(`cine.p.${p}`)} ({list.filter((c) => c.packs.includes(p)).length})</option>)}</select>
+        <select value={flt.pack} onChange={(e) => setFlt({ ...flt, pack: e.target.value })}><option value="">{t('cine.a.allPacks')}</option>{packs.map((p) => <option key={p} value={p}>{p.startsWith('fans_') ? `⭐ ${fansPackName(p, lang)}` : t(`cine.p.${p}`)} ({list.filter((c) => c.packs.includes(p)).length})</option>)}</select>
         <select value={flt.st} onChange={(e) => setFlt({ ...flt, st: e.target.value })}><option value="">{t('cine.a.allStatus')}</option><option value="ok">{t('cine.a.okOnly')}</option><option value="wait">{t('cine.a.waitOnly')}</option></select>
       </div>
       <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
@@ -1185,10 +1252,11 @@ function CineAdmin({ pwd }: { pwd: string }) {
           <div className="logo-bulk-row"><button type="button" className="text-btn danger" disabled={busy} onClick={() => rights(false)}>{t('cine.a.revoke')}</button></div>
         </div>
       )}
+      <FansCovers pwd={pwd} counts={Object.fromEntries(Object.keys(FANS_PACKS).map((p) => [p, list.filter((c) => c.packs.includes(p)).length]))} />
       <div className="cine-admin-grid">
         {shown.slice(0, more).map((c) => (
           <label key={c.id} className={`cine-card ${sel.has(c.id) ? 'picked' : ''}`}>
-            <AdminImg src={`/api/admin/cine/${c.id}/3`} pwd={pwd} />
+            {c.noImg ? <span className="cine-txt" dir="auto">{c.hints ? `💡 ${c.hints.join(' · ')}` : c.q}</span> : <AdminImg src={`/api/admin/cine/${c.id}/3`} pwd={pwd} />}
             <span className="row" style={{ gap: 6 }}><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /> <b>{c.id}</b></span>
             <span>{c.answer}</span>
             <span className="muted">{src(c)}</span>
