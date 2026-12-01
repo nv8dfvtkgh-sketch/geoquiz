@@ -1118,7 +1118,7 @@ export class Room {
       level: q.level,
       kind: q.kind,
       promptKey: q.promptKey,
-      params: { ...(q.extraParams ?? {}), ...(q.promptName ? { name: localize(q.promptName, lang) } : {}) },
+      params: { ...(q.extraParams ?? {}), ...(q.promptName ? { name: localize(q.promptName, lang) } : {}), ...(q.promptText ? { text: localize(q.promptText, lang) } : {}) },
       image: q.imageRef && !q.imageRef.startsWith('wiki:snd:') ? r.flagTokens[q.imageRef] : undefined,
       imageFx: q.imageFx,
       letters: q.letters,
@@ -1333,7 +1333,7 @@ export class Room {
   finishedMsg(lang: Lang): ServerMsg {
     const recap: RecapItem[] = this.recap.map((x, i) => ({
       index: i, label: localize(x.q.answer, lang), results: x.results, target: x.q.target,
-      cat: x.q.category, pk: x.q.promptKey, pp: { ...(x.q.extraParams ?? {}), ...(x.q.promptName ? { name: localize(x.q.promptName, lang) } : {}) },
+      cat: x.q.category, pk: x.q.promptKey, pp: { ...(x.q.extraParams ?? {}), ...(x.q.promptName ? { name: localize(x.q.promptName, lang) } : {}), ...(x.q.promptText ? { text: localize(x.q.promptText, lang) } : {}) },
     }));
     let solo;
     if (this.kind === 'solo') {

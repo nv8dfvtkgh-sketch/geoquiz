@@ -26,6 +26,7 @@ export interface InternalQuestion {
   kind: QKind;
   promptKey: string;
   promptName?: Names; // paramètre {name} traduit
+  promptText?: Names; // paramètre {text} traduit (énoncé complet : Ciné, Séries)
   flagIso?: string;
   /** Aide visuelle sous une question écrite : drapeau du pays (si ça ne donne pas la réponse) et sa région. */
   aidIso?: string; aidRegion?: string;
@@ -1411,7 +1412,8 @@ const dailyCat: Category = {
 // ------------------------------------------------------------------ Ciné mystère
 // Questions du dossier V2 (visuels avec accord seulement). Facile : 3 propositions ; intermédiaire : 4 ;
 // difficile : une question sur deux à écrire, les autres à 5 propositions. Mode Détail : le visuel se dévoile en 3 temps.
-type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[] };
+type CineLang = { q?: string; opts?: string[]; answer?: string; expl?: string };
+type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[]; tr?: { en?: CineLang; es?: CineLang }; noImg?: boolean };
 const STAGE_PTS = [1, 0.67, 0.34];
 export const cineStagePoints = (stage: number) => STAGE_PTS[Math.max(1, Math.min(3, stage)) - 1];
 export function cineQuestions(list: CineItem[], s: { count: number; difficulty: Difficulty; cine?: { pack: string; view: 'detail' | 'classic' } }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
@@ -1430,16 +1432,24 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
   }
   const start = s.cine?.view === 'classic' ? 3 : 1;
   const one = (t: string): Names => ({ fr: t, en: t, es: t, ar: t });
+  // Texte traduit quand le dossier le fournit (anglais, espagnol ; l'arabe reprend l'anglais).
+  const tri = (fr: string, en?: string, es?: string): Names => ({ fr, en: en || fr, es: es || fr, ar: en || fr });
   return picks.map((c, i) => {
-    const stages = [1, 2, 3].map((k) => `cine:${c.id}:${k}`);
-    const base = { category: 'cine', target: c.id, promptKey: 'cine.q', extraParams: { text: c.q }, imageRef: stages[start - 1], stages, startStage: start, fact: c.expl ? one(c.expl) : undefined, source: c.src || undefined, answer: one(c.answer) };
+    const en = c.tr?.en, es = c.tr?.es;
+    const optName = (o: string) => { const k = c.opts.indexOf(o); return tri(o, en?.opts?.[k], es?.opts?.[k]); };
+    const stages = c.noImg ? undefined : [1, 2, 3].map((k) => `cine:${c.id}:${k}`);
+    const base = {
+      category: 'cine', target: c.id, promptKey: 'cine.q', promptText: tri(c.q, en?.q, es?.q),
+      imageRef: stages?.[start - 1], stages, startStage: stages ? start : 3,
+      fact: c.expl ? tri(c.expl, en?.expl, es?.expl) : undefined, source: c.src || undefined, answer: optName(c.answer),
+    };
     // Difficile : une question sur deux à écrire (fautes de frappe et accents tolérés).
     if (s.difficulty === 'hard' && i % 2 === 0) {
-      const alts = [c.answer, ...(c.alts ?? []), c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
+      const alts = [c.answer, ...(c.alts ?? []), ...[en?.opts?.[c.opts.indexOf(c.answer)], es?.opts?.[c.opts.indexOf(c.answer)]].filter((x): x is string => !!x), c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
       return { ...base, kind: 'type', attempts: 2, check: (v: string) => matches(v, alts) } as InternalQuestion;
     }
     const wrong = shuffle(c.opts.filter((o) => o !== c.answer), rnd).slice(0, s.difficulty === 'easy' ? 2 : s.difficulty === 'medium' ? 3 : 4);
-    const opts = shuffle([c.answer, ...wrong], rnd).map((o, k) => ({ id: `o${k}`, target: o, label: one(o) }));
+    const opts = shuffle([c.answer, ...wrong], rnd).map((o, k) => ({ id: `o${k}`, target: o, label: optName(o) }));
     const right = opts.find((o) => o.target === c.answer)!.id;
     return { ...base, kind: 'mcq', options: opts, revealOption: right, attempts: 1, check: (v: string) => v === right } as InternalQuestion;
   });

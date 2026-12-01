@@ -1937,5 +1937,15 @@
   "cine.p.series_affiches": "Affiches mystères",
   "cine.p.series_scenes": "Scènes mystères",
   "err.series.teen": "Séries mystère est réservé aux 13 ans et plus.",
-  "cine.p.allSeries": "Toutes les séries"
+  "cine.p.allSeries": "Toutes les séries",
+  "cine.p.series_quiz": "Questions sans image",
+  "cine.p.series_comedies": "Comédies",
+  "cine.p.series_policier": "Policier et thriller",
+  "cine.p.series_fantastique": "Fantastique et SF",
+  "cine.p.series_drame": "Drames",
+  "cine.p.series_annees90": "Années 80 et 90",
+  "cine.p.series_2020": "Années 2020",
+  "cine.p.series_francaises": "Séries françaises",
+  "cine.p.series_arabes": "Séries arabes",
+  "cine.p.series_famille": "Pour toute la famille"
 }

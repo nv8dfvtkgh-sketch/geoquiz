@@ -1150,11 +1150,13 @@ function CineAdmin({ pwd }: { pwd: string }) {
     load();
   };
   if (!list) return <div className="loading" />;
-  const provs = [...new Set(list.map((c) => c.prov).filter(Boolean))].sort() as string[];
+  // Filtre par ayant droit quand le dossier l'indique (accords demandés par groupe), sinon par provenance du visuel.
+  const src = (c: any) => c.holder || c.prov;
+  const provs = [...new Set(list.map(src).filter(Boolean))].sort() as string[];
   const packs = [...new Set(list.flatMap((c) => c.packs))].sort() as string[];
   const q = flt.q.trim().toLowerCase();
-  const shown = list.filter((c) => (!q || `${c.id} ${c.film} ${c.answer} ${c.note ?? ''}`.toLowerCase().includes(q))
-    && (!flt.prov || c.prov === flt.prov) && (!flt.pack || c.packs.includes(flt.pack)) && (!flt.st || (flt.st === 'ok' ? c.ok : !c.ok)));
+  const shown = list.filter((c) => (!q || `${c.id} ${c.film} ${c.answer} ${c.note ?? ''} ${c.holder ?? ''}`.toLowerCase().includes(q))
+    && (!flt.prov || src(c) === flt.prov) && (!flt.pack || c.packs.includes(flt.pack)) && (!flt.st || (flt.st === 'ok' ? c.ok : !c.ok)));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <div className="stack">
@@ -1165,7 +1167,7 @@ function CineAdmin({ pwd }: { pwd: string }) {
       <h3>{t('cine.a.stats', { ok: list.filter((c) => c.ok).length, total: list.length })}</h3>
       <div className="logo-filters">
         <input type="search" value={flt.q} placeholder={t('cine.a.search')} onChange={(e) => setFlt({ ...flt, q: e.target.value })} />
-        <select value={flt.prov} onChange={(e) => setFlt({ ...flt, prov: e.target.value })}><option value="">{t('cine.a.allProv')}</option>{provs.map((p) => <option key={p} value={p}>{p} ({list.filter((c) => c.prov === p).length})</option>)}</select>
+        <select value={flt.prov} onChange={(e) => setFlt({ ...flt, prov: e.target.value })}><option value="">{t('cine.a.allProv')}</option>{provs.map((p) => <option key={p} value={p}>{p} ({list.filter((c) => src(c) === p).length})</option>)}</select>
         <select value={flt.pack} onChange={(e) => setFlt({ ...flt, pack: e.target.value })}><option value="">{t('cine.a.allPacks')}</option>{packs.map((p) => <option key={p} value={p}>{t(`cine.p.${p}`)} ({list.filter((c) => c.packs.includes(p)).length})</option>)}</select>
         <select value={flt.st} onChange={(e) => setFlt({ ...flt, st: e.target.value })}><option value="">{t('cine.a.allStatus')}</option><option value="ok">{t('cine.a.okOnly')}</option><option value="wait">{t('cine.a.waitOnly')}</option></select>
       </div>
@@ -1189,7 +1191,7 @@ function CineAdmin({ pwd }: { pwd: string }) {
             <AdminImg src={`/api/admin/cine/${c.id}/3`} pwd={pwd} />
             <span className="row" style={{ gap: 6 }}><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /> <b>{c.id}</b></span>
             <span>{c.answer}</span>
-            <span className="muted">{c.prov}</span>
+            <span className="muted">{src(c)}</span>
             <span className={`st ${c.ok ? 'ok' : ''}`} title={c.note ?? c.rights}>{c.ok ? `✅ ${t('cine.a.ok')}` : `⏳ ${t('cine.a.wait')}`}</span>
           </label>
         ))}

@@ -1937,5 +1937,15 @@
   "cine.p.series_affiches": "Carteles misterio",
   "cine.p.series_scenes": "Escenas misterio",
   "err.series.teen": "Series misterio es para mayores de 13 años.",
-  "cine.p.allSeries": "Todas las series"
+  "cine.p.allSeries": "Todas las series",
+  "cine.p.series_quiz": "Preguntas sin imagen",
+  "cine.p.series_comedies": "Comedias",
+  "cine.p.series_policier": "Policíaco y suspense",
+  "cine.p.series_fantastique": "Fantasía y ciencia ficción",
+  "cine.p.series_drame": "Dramas",
+  "cine.p.series_annees90": "Años 80 y 90",
+  "cine.p.series_2020": "Años 2020",
+  "cine.p.series_francaises": "Series francesas",
+  "cine.p.series_arabes": "Series árabes",
+  "cine.p.series_famille": "Para toda la familia"
 }

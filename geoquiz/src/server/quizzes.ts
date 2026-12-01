@@ -11,6 +11,17 @@
 // fichiers sur disque (Node) ou stockage d'un Durable Object (Cloudflare).
 
 /** Séries TV : mêmes règles que Ciné mystère, questions à identifiant SER… (SERACT, SERAFF, SERSCE). */
+function cleanCineTr(t: any, n: number): CineMeta['tr'] {
+  if (!t || typeof t !== 'object') return undefined;
+  const out: NonNullable<CineMeta['tr']> = {};
+  for (const l of ['en', 'es'] as const) {
+    const x = t[l];
+    if (!x || typeof x !== 'object') continue;
+    const opts = Array.isArray(x.opts) && x.opts.length === n ? x.opts.map((o: unknown) => clean(o, 120)) : undefined;
+    out[l] = { q: clean(x.q, 200) || undefined, opts, answer: clean(x.answer, 120) || undefined, expl: clean(x.expl, 400) || undefined };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 export const isSeries = (id: string) => id.startsWith('SER');
 export interface KV {
   get<T = unknown>(key: string): Promise<T | undefined>;
@@ -77,7 +88,12 @@ export interface CineMeta {
   year?: number; film: string; packs: string[]; expl: string; src: string; prov: string; rights: string;
   ok: boolean; note?: string;
   alts?: string[]; // autres réponses acceptées à l'écrit (titre original, titre français, abréviation)
+  tr?: { en?: CineLang; es?: CineLang }; // traductions (question, propositions dans le même ordre, explication)
+  holder?: string; // ayant droit / diffuseur d'origine (pour demander l'accord)
+  age?: number; // âge conseillé
+  noImg?: boolean; // question sans visuel : pas de droits d'image à demander
 }
+export interface CineLang { q?: string; opts?: string[]; answer?: string; expl?: string }
 export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
 export interface LogoMeta { id: string; name: { fr: string; en: string; es: string }; cat: string; added: number; note?: string; tile?: string; /** nom de la marque écrit dans le logo : sert seulement à « De quel pays vient la marque ? » */ named?: boolean; /** pays d'origine (ISO 2) */ country?: string; /** pack (groupe de logos, ex. un accord commun) */ pack?: string }
 const LOGO_TILES = new Set(['sportcult', 'brands']);
@@ -226,7 +242,8 @@ export class QuizService {
     const answer = clean(b?.answer, 120);
     if (opts.length < 4 || !opts.includes(answer)) throw new QuizError('cine.badOptions');
     const imgs: string[] = [];
-    for (const k of ['img1', 'img2', 'img3']) {
+    const noImg = !b?.img1 && !b?.img2 && !b?.img3;
+    for (const k of noImg ? [] : ['img1', 'img2', 'img3']) {
       const m = String(b?.[k] ?? '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
       if (!m) throw new QuizError('quiz.badImage');
       if (m[2].length > 400_000) throw new QuizError('quiz.imageTooBig');
@@ -237,8 +254,12 @@ export class QuizService {
       id, cat: clean(b?.cat, 60), q: clean(b?.q, 200), opts, answer, diff: ['easy', 'medium', 'hard'].includes(b?.diff) ? b.diff : 'medium',
       year: Number.isInteger(b?.year) ? b.year : undefined, film: clean(b?.film, 120), packs: Array.isArray(b?.packs) ? b.packs.map((x: unknown) => clean(x, 30)).filter(Boolean).slice(0, 10) : [],
       expl: clean(b?.expl, 400), src: clean(b?.src, 300), prov: clean(b?.prov, 80), rights: clean(b?.rights, 300),
+      tr: cleanCineTr(b?.tr, opts.length),
+      holder: clean(b?.holder, 120) || undefined,
+      age: Number.isInteger(b?.age) ? Math.max(0, Math.min(18, b.age)) : undefined,
+      noImg: noImg || undefined,
       alts: Array.isArray(b?.alts) ? b.alts.map((x: unknown) => clean(x, 120)).filter(Boolean).slice(0, 8) : undefined,
-      ok: old?.ok ?? false, note: old?.note,
+      ok: old?.ok ?? noImg, note: old?.note ?? (noImg ? 'Question sans visuel (texte original Quizellige)' : undefined),
     };
     await this.kv.put(`cine:q:${id}`, meta);
     this.cineCache = null;

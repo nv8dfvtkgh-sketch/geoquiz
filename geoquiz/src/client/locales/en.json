@@ -1937,5 +1937,15 @@
   "cine.p.series_affiches": "Mystery posters",
   "cine.p.series_scenes": "Mystery scenes",
   "err.series.teen": "Mystery TV shows is for ages 13 and up.",
-  "cine.p.allSeries": "All TV shows"
+  "cine.p.allSeries": "All TV shows",
+  "cine.p.series_quiz": "Questions without images",
+  "cine.p.series_comedies": "Comedies",
+  "cine.p.series_policier": "Crime and thriller",
+  "cine.p.series_fantastique": "Fantasy and sci-fi",
+  "cine.p.series_drame": "Dramas",
+  "cine.p.series_annees90": "The 80s and 90s",
+  "cine.p.series_2020": "The 2020s",
+  "cine.p.series_francaises": "French shows",
+  "cine.p.series_arabes": "Arabic shows",
+  "cine.p.series_famille": "For the whole family"
 }

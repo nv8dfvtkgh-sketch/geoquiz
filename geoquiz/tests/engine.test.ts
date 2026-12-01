@@ -1874,3 +1874,21 @@ test('Ciné mystère : 3 propositions en facile, 4 en intermédiaire, mélange �
   assert.equal(cineQuestions(list, { count: 3, difficulty: 'easy', cine: { pack: 'all', view: 'classic' } }, Math.random)[0].startStage, 3);
   assert.ok(cineStagePoints(1) > cineStagePoints(2) && cineStagePoints(2) > cineStagePoints(3));
 });
+
+test('Séries : questions sans visuel et traductions anglaise et espagnole', async () => {
+  const { cineQuestions } = await import('../src/server/categories');
+  const list = Array.from({ length: 6 }, (_, i) => ({
+    id: `SERTXT00${i + 1}`, q: `Question ${i}`, opts: ['Les Simpson', 'Friends', 'Lost', 'Dark', 'You'], answer: 'Les Simpson', diff: 'easy', film: `F${i}`, packs: ['series_quiz'], expl: 'Fait', src: '', noImg: true,
+    tr: { en: { q: `Question EN ${i}`, opts: ['The Simpsons', 'Friends', 'Lost', 'Dark', 'You'], expl: 'Fact' }, es: { q: `Pregunta ${i}`, opts: ['Los Simpson', 'Friends', 'Perdidos', 'Dark', 'You'], expl: 'Dato' } },
+  }));
+  const qs = cineQuestions(list, { count: 4, difficulty: 'easy' }, Math.random);
+  for (const q of qs) {
+    assert.equal(q.imageRef, undefined);
+    assert.equal(q.startStage, 3);
+    assert.ok(q.promptText!.en.startsWith('Question EN'));
+    assert.equal(q.options!.find((o) => o.id === q.revealOption)!.label.en, 'The Simpsons');
+    assert.equal(q.fact!.es, 'Dato');
+  }
+  const t = cineQuestions(list, { count: 2, difficulty: 'hard' }, Math.random).find((q) => q.kind === 'type')!;
+  assert.ok(t.check('the simpsons') && t.check('Los Simpson') && !t.check('Friends'));
+});
