@@ -98,7 +98,7 @@ export function Setup() {
         </div>
       )}
 
-      {cfg.category === 'cine' && !editing && <CinePicker cfg={cfg} set={set} />}
+      {(cfg.category === 'cine' || cfg.category === 'series') && !editing && <CinePicker cfg={cfg} set={set} series={cfg.category === 'series'} />}
 
       {cfg.category === 'regions' ? (
         <div className="row2">
@@ -172,7 +172,7 @@ export function Setup() {
           <label className="field">
             <span>{t('setup.count')}</span>
             <select value={cfg.count} onChange={(e) => set({ count: +e.target.value })}>
-              {(cfg.category === 'cine' ? [5, 10] : [5, 10, 15, 20, 30, 50]).map((n) => <option key={n} value={n}>{n}</option>)}
+              {(cfg.category === 'cine' || cfg.category === 'series' ? [5, 10] : [5, 10, 15, 20, 30, 50]).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           {showTime && (
@@ -290,11 +290,12 @@ function fix(c: Settings, zones: ZoneInfo[]): Settings {
 }
 
 /** Ciné mystère : pack (seulement ceux qui ont des images avec accord) et mode. */
+const SERIES_PACKS = ['all', 'series_acteurs', 'series_affiches', 'series_scenes'];
 const CINE_PACKS = ['all', 'disney', 'connus', 'famille', 'anime', 'anime_cultes', '90', 'fr', 'affiches', 'halloween'];
-function CinePicker({ cfg, set }: { cfg: Settings; set: (p: Partial<Settings>) => void }) {
+function CinePicker({ cfg, set, series }: { cfg: Settings; set: (p: Partial<Settings>) => void; series?: boolean }) {
   const { t } = useApp();
   const [info, setInfo] = useState<{ count: number; packs: Record<string, number> } | null>(null);
-  useEffect(() => { fetch('/api/cine').then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} })); }, []);
+  useEffect(() => { fetch(series ? '/api/cine?d=series' : '/api/cine').then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} })); }, []);
   const cine = cfg.cine ?? { pack: 'all', view: 'detail' as const };
   const n = (p: string) => (p === 'all' ? info?.count ?? 0 : info?.packs[p] ?? 0);
   if (info && info.count < 5) return <p className="cine-empty">🎬 {t('err.cine.empty')}</p>;
@@ -303,9 +304,9 @@ function CinePicker({ cfg, set }: { cfg: Settings; set: (p: Partial<Settings>) =
       <fieldset className="seg-field">
         <legend>{t('cine.pack')}</legend>
         <div className="cine-packs">
-          {CINE_PACKS.filter((p) => n(p) >= 5).map((p) => (
+          {(series ? SERIES_PACKS : CINE_PACKS).filter((p) => n(p) >= 5).map((p) => (
             <button type="button" key={p} aria-pressed={cine.pack === p} className={`cine-pack ${cine.pack === p ? 'on' : ''}`} onClick={() => set({ cine: { ...cine, pack: p } })}>
-              <span>{t(`cine.p.${p}`)}</span><small>{n(p)}</small>
+              <span>{t(series && p === 'all' ? 'cine.p.allSeries' : `cine.p.${p}`)}</span><small>{n(p)}</small>
             </button>
           ))}
         </div>

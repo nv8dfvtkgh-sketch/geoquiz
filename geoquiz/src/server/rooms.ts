@@ -78,7 +78,7 @@ function loadMedia(media: 'monuments' | 'stadiums' | 'sounds' | 'landscapes'): P
 
 export interface ChallengeData { settings: Settings; items: { target: string; kind: string }[]; by: string; first: ChallengeEntry }
 /** Jeux qu'on peut lancer en défi (pas le défi du jour, déjà commun, ni les quiz créés). */
-export const challengeable = (cat: string) => cat !== 'cine' && cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
+export const challengeable = (cat: string) => cat !== 'cine' && cat !== 'series' && cat !== 'daily' && cat !== 'custom' && cat !== 'advent' && cat !== 'brands' && cat !== 'placement' && cat !== 'mapday';
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0, I/1/L
 const GRACE_MS = 600; // latence réseau tolérée après la fin du chrono
 const REVEAL_MS = { duel: 3500, room: 5000, solo: 0 };
@@ -176,7 +176,7 @@ export function validSettings(s: any): Settings | null {
     ...(cat.id === 'gm' ? gmClean(s) : {}),
     ...(s.mode === 'salon' && cat.qtypes.includes('mcq') ? { qtype: 'mcq' as const } : {}),
     ...(cat.id === 'mapday' ? { count: 5, qtype: 'map' as const } : {}),
-    ...(cat.id === 'cine' ? { cine: { pack: typeof s.cine?.pack === 'string' && /^[a-z0-9_]{1,30}$/.test(s.cine.pack) ? s.cine.pack : 'all', view: s.cine?.view === 'classic' ? 'classic' as const : 'detail' as const }, count: clamp(s.count, 5, 10, 10) } : {}),
+    ...(cat.id === 'cine' || cat.id === 'series' ? { cine: { pack: typeof s.cine?.pack === 'string' && /^[a-z0-9_]{1,30}$/.test(s.cine.pack) ? s.cine.pack : 'all', view: s.cine?.view === 'classic' ? 'classic' as const : 'detail' as const }, count: clamp(s.count, 5, 10, 10) } : {}),
     ...(cat.id === 'placement' ? { count: 6, qtype: 'mcq' as const, difficulty: 'medium' as const } : {}),
     ...(cat.id === 'express' ? { qtype: 'mcq' as const, count: clamp(s.count, 3, 10, 5) } : {}),
     ...(cat.id === 'advent' ? { advent: clamp(s.advent, 1, 24, 1), count: 10, qtype: 'mcq' as const, difficulty: 'medium' as const, mode: 'classic' as const } : {}),
@@ -723,8 +723,12 @@ export class Room {
       });
       return;
     }
-    if (this.settings.category === 'cine' && !this.cineList) {
-      config.loadCine().then((l) => {
+    if ((this.settings.category === 'cine' || this.settings.category === 'series') && !this.cineList) {
+      config.loadCine().then((all) => {
+        const series = this.settings.category === 'series';
+        // Séries : beaucoup sont pour adultes (Breaking Bad, Game of Thrones…) : réservé aux 13 ans et plus.
+        if (series && this.hasKid()) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'series.teen' });
+        const l = all.filter((c) => String(c.id).startsWith('SER') === series);
         const pack = this.settings.cine?.pack ?? 'all';
         if (l.filter((c) => pack === 'all' || c.packs?.includes(pack)).length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'cine.empty' });
         this.cineList = l; this.start();

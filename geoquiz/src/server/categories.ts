@@ -1411,7 +1411,7 @@ const dailyCat: Category = {
 // ------------------------------------------------------------------ Ciné mystère
 // Questions du dossier V2 (visuels avec accord seulement). Facile : 3 propositions ; intermédiaire : 4 ;
 // difficile : une question sur deux à écrire, les autres à 5 propositions. Mode Détail : le visuel se dévoile en 3 temps.
-type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number };
+type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[] };
 const STAGE_PTS = [1, 0.67, 0.34];
 export const cineStagePoints = (stage: number) => STAGE_PTS[Math.max(1, Math.min(3, stage)) - 1];
 export function cineQuestions(list: CineItem[], s: { count: number; difficulty: Difficulty; cine?: { pack: string; view: 'detail' | 'classic' } }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
@@ -1435,7 +1435,7 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
     const base = { category: 'cine', target: c.id, promptKey: 'cine.q', extraParams: { text: c.q }, imageRef: stages[start - 1], stages, startStage: start, fact: c.expl ? one(c.expl) : undefined, source: c.src || undefined, answer: one(c.answer) };
     // Difficile : une question sur deux à écrire (fautes de frappe et accents tolérés).
     if (s.difficulty === 'hard' && i % 2 === 0) {
-      const alts = [c.answer, c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
+      const alts = [c.answer, ...(c.alts ?? []), c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
       return { ...base, kind: 'type', attempts: 2, check: (v: string) => matches(v, alts) } as InternalQuestion;
     }
     const wrong = shuffle(c.opts.filter((o) => o !== c.answer), rnd).slice(0, s.difficulty === 'easy' ? 2 : s.difficulty === 'medium' ? 3 : 4);
@@ -1445,6 +1445,7 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
   });
 }
 const cineCat: Category = { id: 'cine', noZone: true, qtypes: ['mcq'], zoneKinds: ['world'], pool: () => [], make() { throw new Error('cine'); } };
+const seriesCat: Category = { ...cineCat, id: 'series' };
 
 // ------------------------------------------------------------------ partie express et test de niveau
 // Express : 5 questions de jeux différents, au niveau du joueur. Test de niveau : 6 questions de plus en plus dures.
@@ -1776,7 +1777,7 @@ const survivalCat: Category = {
 
 export const CATEGORIES: Record<string, Category> = Object.fromEntries(
   [countriesCat, flagsCat, capitalsCat, regionsCat, silhouettesCat, currenciesCat, languagesCat, foodCat, animalsCat, monumentsCat, emojiCat, cinemaCat, truefalseCat, calcCat, customCat, ...packCats,
-    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, cineCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
+    higherCat, flagrevealCat, tablesCat, timezonesCat, pinCat, timelineCat, chainCat, soundsCat, stadiumsCat, kitsCat, dailyCat, { ...dailyCat, id: 'review' }, macitiesCat, eventCat, weekCat, monthCat, adventCat, brandsCat, cineCat, seriesCat, expressCat, placementCat, mapdayCat, whereamiCat, whoamiCat, survivalCat, boardCat, bacCat, triviaCatInfo, { ...triviaCatInfo, id: 'gm' }, ...revCats].map((c) => [c.id, c]),
 );
 
 /**

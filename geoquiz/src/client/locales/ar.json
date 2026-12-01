@@ -1929,5 +1929,13 @@
   "cine.a.wait": "Needed",
   "cine.a.bulkDone": "{n} question(s) updated.",
   "cine.a.search": "Search a film, actor or ID",
-  "cine.a.selected": "{n} question(s) selected"
+  "cine.a.selected": "{n} question(s) selected",
+  "cat.series": "Mystery TV shows",
+  "game.series": "Guess the TV show from a detail",
+  "game.series.long": "An actor, a poster or an episode scene: which TV show is it? The sooner you find it, the more you score. Easy: 3 choices; medium: 4; hard: a mix of typed answers and 5 choices.",
+  "cine.p.series_acteurs": "Famous actors",
+  "cine.p.series_affiches": "Mystery posters",
+  "cine.p.series_scenes": "Mystery scenes",
+  "err.series.teen": "Mystery TV shows is for ages 13 and up.",
+  "cine.p.allSeries": "All TV shows"
 }

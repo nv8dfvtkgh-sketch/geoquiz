@@ -1929,5 +1929,13 @@
   "cine.a.wait": "À obtenir",
   "cine.a.bulkDone": "{n} question(s) mises à jour.",
   "cine.a.search": "Rechercher un film, un acteur, un identifiant",
-  "cine.a.selected": "{n} question(s) sélectionnée(s)"
+  "cine.a.selected": "{n} question(s) sélectionnée(s)",
+  "cat.series": "Séries mystère",
+  "game.series": "Devine la série à partir d'un détail",
+  "game.series.long": "Un acteur, une affiche ou une scène d'épisode : de quelle série s'agit-il ? Plus tu trouves tôt, plus tu marques. Facile : 3 propositions ; intermédiaire : 4 ; difficile : mélange de réponses à écrire et de 5 propositions.",
+  "cine.p.series_acteurs": "Acteurs connus",
+  "cine.p.series_affiches": "Affiches mystères",
+  "cine.p.series_scenes": "Scènes mystères",
+  "err.series.teen": "Séries mystère est réservé aux 13 ans et plus.",
+  "cine.p.allSeries": "Toutes les séries"
 }

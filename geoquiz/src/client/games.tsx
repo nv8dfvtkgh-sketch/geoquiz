@@ -119,6 +119,7 @@ export const FAMILIES: Family[] = [
     tint: 'tint-violet',
     games: [
       { id: 'cine', icon: 'clap', fresh: '2026-12-01' },
+      { id: 'series', icon: 'tv', fresh: '2026-12-01' },
       { id: 'cinema', icon: 'clap' },
       { id: 'emoji', icon: 'smile' },
     ],
@@ -224,6 +225,7 @@ export const ICONS = {
   paw: <g {...P}><ellipse cx="12" cy="16" rx="4.5" ry="4" /><circle cx="6" cy="10" r="2" /><circle cx="10" cy="6" r="2" /><circle cx="14" cy="6" r="2" /><circle cx="18" cy="10" r="2" /></g>,
   columns: <g {...P}><path d="M4 20h16M5 20v-9M9.5 20v-9M14.5 20v-9M19 20v-9M3 11h18L12 4z" /></g>,
   tag: <g {...P}><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8" r="1.5" /></g>,
+  tv: <g {...P}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M8 21h8M9 2l3 4 3-4" /></g>,
   clap: <g {...P}><rect x="3" y="8" width="18" height="12" rx="1.5" /><path d="M3 8l3-4h4l-3 4M10 8l3-4h4l-3 4" /></g>,
   smile: <g {...P}><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c2 2 5 2 7 0" /><path d="M9 10h.01M15 10h.01" strokeWidth="2.4" /></g>,
   calc: <g {...P}><path d="M7 3v8M3 7h8M14 5l6 6M20 5l-6 6M3 17h8M15 15h6M15 19h6" /></g>,

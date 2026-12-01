@@ -15,9 +15,15 @@ export function useBrands(): BrandsInfo | null {
 
 /** Ciné mystère : nombre de questions jouables (images avec accord). Le jeu n'apparaît qu'à partir de 5. */
 let cineCache: Promise<number> | null = null;
-export function useCineCount(): number | null {
+const seriesCacheBox: { p: Promise<number> | null } = { p: null };
+export function useCineCount(domain: 'cine' | 'series' = 'cine'): number | null {
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
+    if (domain === 'series') {
+      seriesCacheBox.p ??= fetch('/api/cine?d=series').then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
+      seriesCacheBox.p.then(setN);
+      return;
+    }
     cineCache ??= fetch('/api/cine').then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
     cineCache.then(setN);
   }, []);

@@ -1929,5 +1929,13 @@
   "cine.a.wait": "Pendiente",
   "cine.a.bulkDone": "{n} pregunta(s) actualizada(s).",
   "cine.a.search": "Buscar una película, un actor o un ID",
-  "cine.a.selected": "{n} pregunta(s) seleccionada(s)"
+  "cine.a.selected": "{n} pregunta(s) seleccionada(s)",
+  "cat.series": "Series misterio",
+  "game.series": "Adivina la serie a partir de un detalle",
+  "game.series.long": "Un actor, un cartel o una escena: ¿qué serie es? Cuanto antes aciertes, más puntos. Fácil: 3 opciones; intermedio: 4; difícil: mezcla de respuestas escritas y 5 opciones.",
+  "cine.p.series_acteurs": "Actores conocidos",
+  "cine.p.series_affiches": "Carteles misterio",
+  "cine.p.series_scenes": "Escenas misterio",
+  "err.series.teen": "Series misterio es para mayores de 13 años.",
+  "cine.p.allSeries": "Todas las series"
 }

@@ -58,6 +58,8 @@ function Welcome() {
   );
 }
 
+/** 13 ans et plus (âge donné à l'accueil) : Séries mystère. */
+const teen = () => { try { const a = localStorage.getItem('gq.age'); return a === '13-17' || a === '18+'; } catch { return false; } };
 type Filter = 'short' | 'friends' | 'kids' | 'guest' | 'new';
 const SHORT = new Set(['globle', 'capword', 'compass', 'connex', 'intrus', 'topten', 'borders', 'cards', 'colorflag', 'trivia', 'daily']);
 const PARTY = new Set(['bac', 'trivia', 'pin', 'higher', 'emoji', 'cinema', 'football', 'flags', 'capitals']);
@@ -104,9 +106,10 @@ function Games() {
   const [popular, setPopular] = useState<string[]>([]);
   const brands = useBrands();
   const cineN = useCineCount();
+  const seriesN = useCineCount('series');
   useEffect(() => { loadPopular().then(setPopular); }, []);
   const rank = (id: string) => { const i = popular.indexOf(id); return i < 0 ? 999 : i; };
-  const families = FAMILIES.filter((f) => f.id !== 'today').map((f) => ({ ...f, games: f.games.filter((g) => g.id !== 'cine' || (cineN ?? 0) >= 5).map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.id) - rank(b.g.id) || a.i - b.i).map((x) => x.g) }));
+  const families = FAMILIES.filter((f) => f.id !== 'today').map((f) => ({ ...f, games: f.games.filter((g) => (g.id !== 'cine' || (cineN ?? 0) >= 5) && (g.id !== 'series' || ((seriesN ?? 0) >= 5 && teen()))).map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.id) - rank(b.g.id) || a.i - b.i).map((x) => x.g) }));
   const tintOf = new Map(families.flatMap((f) => f.games.map((g) => [g.id, f.tint] as const)).reverse());
   const top = popular.map((id) => families.flatMap((f) => f.games).find((g) => g.id === id && !g.soon)).filter((g): g is GameDef => !!g).filter((g, i, a) => a.indexOf(g) === i).slice(0, 8);
   const q = fold(query.trim());

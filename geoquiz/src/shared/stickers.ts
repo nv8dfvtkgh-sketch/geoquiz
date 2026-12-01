@@ -201,7 +201,7 @@ put('wonders', 'monuments peaks records');
 put('space', 'space');
 put('sports', 'sport sportcult football tennis rugby basketball afrisport olympics motorsport stadiums kits ev_davis ev_f1');
 put('food', 'food');
-put('games', 'ev_percy ev_percy_fan trivia cinema cine emoji ttt c4q ships hangman dots memory caravan awale c4 board');
+put('games', 'ev_percy ev_percy_fan trivia cinema cine series emoji ttt c4q ships hangman dots memory caravan awale c4 board');
 put('school', 'bac calc tables timeline truefalse body dinos vocab roadsigns inventions prog_sci litt tech');
 put('wonders', 'arts myth');
 put('animals', 'nature');
