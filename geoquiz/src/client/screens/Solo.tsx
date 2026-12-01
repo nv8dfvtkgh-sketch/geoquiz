@@ -1,4 +1,5 @@
 // Jeux joués dans le navigateur : tout nommer, bataille de cartes, colorie le drapeau.
+import { AutoNext } from './Game';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapData } from '../../shared/protocol';
 import { useApp } from '../state';
@@ -369,7 +370,7 @@ export function ColorFlagScreen() {
         </div>
       )}
       {!checked ? <button type="button" className="btn primary" disabled={!full} onClick={check}>{t('cf.check')}</button>
-        : <button type="button" className="btn primary" autoFocus onClick={() => setI(i + 1)}>{i + 1 < list.length ? t('play.next') : t('play.finish')}</button>}
+        : <AutoNext key={i} label={i + 1 < list.length ? t('play.next') : t('play.finish')} onGo={() => setI(i + 1)} />}
     </div>
   );
 }

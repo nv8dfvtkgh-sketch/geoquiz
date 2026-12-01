@@ -5,7 +5,7 @@ import { api, savedAuth } from '../account';
 import { burst, floatText } from '../fx';
 import { sfx } from '../sound';
 import { countryName } from './Account';
-import { LetterBox } from './Game';
+import { AutoNext, LetterBox } from './Game';
 
 type Names = { fr: string; en: string; es: string };
 interface Logo { id: string; n: Names; c: string; w?: 1; co?: string }
@@ -276,7 +276,7 @@ function LogoQuestion({ l, all, diff, found, coins, nm, spend, win, next }: {
           })}
         </div>
       )}
-      {done && <button type="button" className="btn primary" onClick={next}>{t('logo.next')}</button>}
+      {done && <AutoNext key={l.id} label={t('logo.next')} onGo={next} seconds={wonNow ? 3 : 0} />}
     </div>
   );
 }
@@ -318,7 +318,7 @@ function PaysRun({ iso, mine, all, nm, done, back }: { iso: string; mine: Logo[]
       const n = i + 1;
       if (n >= qs.length) done(score + (good ? 1 : 0));
       setI(n);
-    }, 1500);
+    }, 3000);
   };
   return (
     <div className="stack lq-q" ref={box}>

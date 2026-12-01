@@ -436,7 +436,7 @@ function Status({ q }: { q: QuestionMsg }) {
         {reveal?.flag && <FlagImg token={reveal.flag} className="flag small" />}
         {(!fb.correct || q.category === 'mapday' || q.category === 'cine') && reveal?.fact && <Fact text={reveal.fact} cat={q.category} source={reveal.source} />}
         {room.settings.soloMode !== 'timed' && (
-          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} seconds={(!fb.correct || q.category === 'mapday' || q.category === 'cine') && reveal?.fact ? 0 : 3} />
+          <AutoNext key={q.index} label={last ? t('play.finish') : t('play.next')} onGo={() => send({ t: 'next' })} />
         )}
       </div>
     );
@@ -656,7 +656,7 @@ function Fact({ text, cat, source }: { text: string; cat?: string; source?: stri
 }
 
 /** Bouton « Question suivante » avec compte à rebours ; seconds = 0 : pas de passage automatique (le temps de lire). */
-function AutoNext({ label, onGo, seconds = 3 }: { label: string; onGo: () => void; seconds?: number }) {
+export function AutoNext({ label, onGo, seconds = 3 }: { label: string; onGo: () => void; seconds?: number }) {
   const [left, setLeft] = useState(seconds);
   const done = useRef(false);
   const go = () => { if (done.current) return; done.current = true; onGo(); };
