@@ -291,7 +291,7 @@ function fix(c: Settings, zones: ZoneInfo[]): Settings {
 }
 
 /** Ciné mystère : pack (seulement ceux qui ont des images avec accord) et mode. */
-const SERIES_PACKS = ['all', 'series_acteurs', 'series_affiches', 'series_scenes', 'series_quiz', 'series_comedies', 'series_policier', 'series_fantastique', 'series_drame', 'series_annees90', 'series_2020', 'series_francaises', 'series_arabes', 'series_famille'];
+const SERIES_PACKS = ['all', 'series_acteurs', 'series_affiches', 'series_scenes', 'series_quiz', 'series_comedies', 'series_policier', 'series_fantastique', 'series_drame', 'series_annees90', 'series_2020', 'series_francaises', 'series_europeennes', 'series_arabes', 'series_chronologie', 'series_famille'];
 const CINE_PACKS = ['all', 'disney', 'connus', 'famille', 'anime', 'anime_cultes', '90', 'fr', 'affiches', 'halloween'];
 function CinePicker({ cfg, set, series }: { cfg: Settings; set: (p: Partial<Settings>) => void; series?: boolean }) {
   const { t } = useApp();
