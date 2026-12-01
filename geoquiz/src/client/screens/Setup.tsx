@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { kidAge } from '../brands';
 import { LIMITS, type Difficulty, type QType, type RoomKind, type Settings, type ZoneInfo } from '../../shared/protocol';
 import { FAN_BASE, FAN_LEVEL, findGame, Icon } from '../games';
 import { askAccount } from '../guest';
@@ -295,7 +296,7 @@ const CINE_PACKS = ['all', 'disney', 'connus', 'famille', 'anime', 'anime_cultes
 function CinePicker({ cfg, set, series }: { cfg: Settings; set: (p: Partial<Settings>) => void; series?: boolean }) {
   const { t } = useApp();
   const [info, setInfo] = useState<{ count: number; packs: Record<string, number> } | null>(null);
-  useEffect(() => { fetch(series ? '/api/cine?d=series' : '/api/cine').then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} })); }, []);
+  useEffect(() => { fetch(series ? `/api/cine?d=series${kidAge() ? '&kids=1' : ''}` : '/api/cine').then((r) => r.json()).then(setInfo).catch(() => setInfo({ count: 0, packs: {} })); }, []);
   const cine = cfg.cine ?? { pack: 'all', view: 'detail' as const };
   const n = (p: string) => (p === 'all' ? info?.count ?? 0 : info?.packs[p] ?? 0);
   if (info && info.count < 5) return <p className="cine-empty">🎬 {t('err.cine.empty')}</p>;

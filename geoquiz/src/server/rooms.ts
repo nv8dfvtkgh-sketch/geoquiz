@@ -726,9 +726,10 @@ export class Room {
     if ((this.settings.category === 'cine' || this.settings.category === 'series') && !this.cineList) {
       config.loadCine().then((all) => {
         const series = this.settings.category === 'series';
-        // Séries : beaucoup sont pour adultes (Breaking Bad, Game of Thrones…) : réservé aux 13 ans et plus.
-        if (series && this.hasKid()) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'series.teen' });
-        const l = all.filter((c) => String(c.id).startsWith('SER') === series);
+        // Séries avec un joueur de moins de 13 ans : seulement les questions pour toute la famille (âge 0).
+        const kids = series && this.hasKid();
+        const l = all.filter((c) => String(c.id).startsWith('SER') === series && (!kids || (c.age ?? 18) < 10));
+        if (kids && l.length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'series.teen' });
         const pack = this.settings.cine?.pack ?? 'all';
         if (l.filter((c) => pack === 'all' || c.packs?.includes(pack)).length < 5) return this.members.get(this.hostId)?.conn?.send({ t: 'error', code: 'cine.empty' });
         this.cineList = l; this.start();

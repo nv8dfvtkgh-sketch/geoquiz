@@ -92,6 +92,7 @@ export interface CineMeta {
   holder?: string; // ayant droit / diffuseur d'origine (pour demander l'accord)
   age?: number; // âge conseillé
   noImg?: boolean; // question sans visuel : pas de droits d'image à demander
+  qt?: string; // genre de question (année, chronologie, chaîne…) pour varier une partie
 }
 export interface CineLang { q?: string; opts?: string[]; answer?: string; expl?: string }
 export const LOGO_CATS = ['sport', 'tech', 'auto', 'food', 'fashion', 'media', 'travel', 'other'] as const;
@@ -258,6 +259,7 @@ export class QuizService {
       holder: clean(b?.holder, 120) || undefined,
       age: Number.isInteger(b?.age) ? Math.max(0, Math.min(18, b.age)) : undefined,
       noImg: noImg || undefined,
+      qt: clean(b?.qt, 30) || undefined,
       alts: Array.isArray(b?.alts) ? b.alts.map((x: unknown) => clean(x, 120)).filter(Boolean).slice(0, 8) : undefined,
       ok: old?.ok ?? noImg, note: old?.note ?? (noImg ? 'Question sans visuel (texte original Quizellige)' : undefined),
     };
@@ -287,8 +289,8 @@ export class QuizService {
     return { ok: true };
   }
   /** Public : packs jouables (questions avec accord). */
-  async cineInfo(domain: 'cine' | 'series' = 'cine') {
-    const list = (await this.cinePlayable()).filter((c) => isSeries(c.id) === (domain === 'series'));
+  async cineInfo(domain: 'cine' | 'series' = 'cine', kids = false) {
+    const list = (await this.cinePlayable()).filter((c) => isSeries(c.id) === (domain === 'series') && (!kids || (c.age ?? 18) < 10));
     const packs: Record<string, number> = {};
     for (const c of list) for (const p of c.packs.length ? c.packs : ['_all']) packs[p] = (packs[p] ?? 0) + 1;
     return { count: list.length, packs };
@@ -433,7 +435,7 @@ export async function quizRoute(
     }
 
     if (path === '/api/brands' && method === 'GET') return { status: 200, json: await svc.brandsInfo() };
-    if (path === '/api/cine' && method === 'GET') return { status: 200, json: await svc.cineInfo(query.get('d') === 'series' ? 'series' : 'cine') };
+    if (path === '/api/cine' && method === 'GET') return { status: 200, json: await svc.cineInfo(query.get('d') === 'series' ? 'series' : 'cine', query.get('kids') === '1') };
     if (path === '/api/admin/cine' && method === 'GET') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineAll() }; }
     if (path === '/api/admin/cine' && method === 'POST') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineAdd(await body()) }; }
     if (path === '/api/admin/cine/rights' && method === 'POST') { if (!adminOk) return { status: 401 }; return { status: 200, json: await svc.cineRights(await body()) }; }

@@ -1413,7 +1413,7 @@ const dailyCat: Category = {
 // Questions du dossier V2 (visuels avec accord seulement). Facile : 3 propositions ; intermédiaire : 4 ;
 // difficile : une question sur deux à écrire, les autres à 5 propositions. Mode Détail : le visuel se dévoile en 3 temps.
 type CineLang = { q?: string; opts?: string[]; answer?: string; expl?: string };
-type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[]; tr?: { en?: CineLang; es?: CineLang }; noImg?: boolean };
+type CineItem = { id: string; q: string; opts: string[]; answer: string; diff: string; film: string; packs: string[]; expl: string; src: string; year?: number; alts?: string[]; tr?: { en?: CineLang; es?: CineLang }; noImg?: boolean; qt?: string };
 const STAGE_PTS = [1, 0.67, 0.34];
 export const cineStagePoints = (stage: number) => STAGE_PTS[Math.max(1, Math.min(3, stage)) - 1];
 export function cineQuestions(list: CineItem[], s: { count: number; difficulty: Difficulty; cine?: { pack: string; view: 'detail' | 'classic' } }, rnd: () => number, avoid: string[] = []): InternalQuestion[] {
@@ -1424,11 +1424,18 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
   const order = [...shuffle(pool.filter((c) => c.diff === lvl && !avoid.includes(c.id)), rnd), ...shuffle(pool.filter((c) => c.diff !== lvl && !avoid.includes(c.id)), rnd), ...shuffle(pool.filter((c) => avoid.includes(c.id)), rnd)];
   const films = new Set<string>();
   const picks: CineItem[] = [];
-  for (const c of order) {
-    const f = c.film.toLowerCase();
-    if (films.has(f)) continue;
-    films.add(f); picks.push(c);
-    if (picks.length >= s.count) break;
+  // Pas plus de 3 questions du même genre (année, chronologie, chaîne…) dans une partie, pour varier.
+  const perType = new Map<string, number>();
+  for (const pass of [3, Infinity]) {
+    for (const c of order) {
+      if (picks.length >= s.count) break;
+      const f = c.film.toLowerCase();
+      if (films.has(f) || picks.includes(c)) continue;
+      const n = c.qt ? perType.get(c.qt) ?? 0 : 0;
+      if (n >= pass) continue;
+      films.add(f); picks.push(c);
+      if (c.qt) perType.set(c.qt, n + 1);
+    }
   }
   const start = s.cine?.view === 'classic' ? 3 : 1;
   const one = (t: string): Names => ({ fr: t, en: t, es: t, ar: t });
@@ -1444,7 +1451,9 @@ export function cineQuestions(list: CineItem[], s: { count: number; difficulty: 
       fact: c.expl ? tri(c.expl, en?.expl, es?.expl) : undefined, source: c.src || undefined, answer: optName(c.answer),
     };
     // Difficile : une question sur deux à écrire (fautes de frappe et accents tolérés).
-    if (s.difficulty === 'hard' && i % 2 === 0) {
+    // « Laquelle de ces séries… » n'a de sens qu'avec les propositions : jamais à écrire.
+    const needsChoices = (c.qt ?? '').startsWith('chronologie') || /\b(de ces|parmi ces)\b/i.test(c.q);
+    if (s.difficulty === 'hard' && i % 2 === 0 && !needsChoices) {
       const alts = [c.answer, ...(c.alts ?? []), ...[en?.opts?.[c.opts.indexOf(c.answer)], es?.opts?.[c.opts.indexOf(c.answer)]].filter((x): x is string => !!x), c.answer.replace(/\s*\(\d{4}\)\s*$/, ''), c.answer.split(/\s*[:–-]\s+/)[0]].filter((x, k, a) => x && a.indexOf(x) === k);
       return { ...base, kind: 'type', attempts: 2, check: (v: string) => matches(v, alts) } as InternalQuestion;
     }

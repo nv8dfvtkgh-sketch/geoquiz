@@ -15,12 +15,14 @@ export function useBrands(): BrandsInfo | null {
 
 /** Ciné mystère : nombre de questions jouables (images avec accord). Le jeu n'apparaît qu'à partir de 5. */
 let cineCache: Promise<number> | null = null;
+/** Moins de 13 ans (ou âge pas donné) : Séries limitées au pack Pour toute la famille. */
+export const kidAge = () => { try { const a = localStorage.getItem('gq.age'); return a !== '13-17' && a !== '18+'; } catch { return true; } };
 const seriesCacheBox: { p: Promise<number> | null } = { p: null };
 export function useCineCount(domain: 'cine' | 'series' = 'cine'): number | null {
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
     if (domain === 'series') {
-      seriesCacheBox.p ??= fetch('/api/cine?d=series').then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
+      seriesCacheBox.p ??= fetch(`/api/cine?d=series${kidAge() ? '&kids=1' : ''}`).then((r) => r.json()).then((j) => j.count ?? 0).catch(() => 0);
       seriesCacheBox.p.then(setN);
       return;
     }

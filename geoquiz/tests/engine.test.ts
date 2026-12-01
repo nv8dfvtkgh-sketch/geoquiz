@@ -1892,3 +1892,11 @@ test('Séries : questions sans visuel et traductions anglaise et espagnole', asy
   const t = cineQuestions(list, { count: 2, difficulty: 'hard' }, Math.random).find((q) => q.kind === 'type')!;
   assert.ok(t.check('the simpsons') && t.check('Los Simpson') && !t.check('Friends'));
 });
+
+test('Séries : une question « Laquelle de ces séries… » garde toujours ses propositions', async () => {
+  const { cineQuestions } = await import('../src/server/categories');
+  const list = Array.from({ length: 8 }, (_, i) => ({ id: `SERTXT10${i}`, q: 'Laquelle de ces séries a été diffusée en premier ?', opts: ['A', 'B', 'C', 'D', 'E'].map((x) => x + i), answer: `A${i}`, diff: 'hard', film: `F${i}`, packs: [], expl: '', src: '', noImg: true, qt: 'chronologie' }));
+  const qs = cineQuestions(list, { count: 8, difficulty: 'hard' }, Math.random);
+  assert.ok(qs.every((q) => q.kind === 'mcq' && q.options!.length === 5));
+  assert.ok(qs.length <= 8);
+});
