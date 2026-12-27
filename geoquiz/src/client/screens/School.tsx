@@ -164,7 +164,7 @@ function ClassDetail({ code, onBack }: { code: string; onBack: () => void }) {
     if (!r.ok) return;
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement('a');
-    a.href = url; a.download = `quizellige-${d.name.replace(/\s+/g, '-')}.csv`; a.click();
+    a.href = url; a.download = `tilt-${d.name.replace(/\s+/g, '-')}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* refusé */ } };

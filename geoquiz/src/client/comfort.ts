@@ -29,6 +29,6 @@ export function applyComfort(c = loadComfort()) {
     document.head.appendChild(l);
   }
 }
-/** Moins d'animations : réglage du téléphone ou réglage Quizellige. */
+/** Moins d'animations : réglage du téléphone ou réglage Tilt!. */
 export const calmPref = () => loadComfort().calm;
 export const pacePref = () => loadComfort().pace;

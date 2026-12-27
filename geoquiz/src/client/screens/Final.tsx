@@ -368,7 +368,7 @@ function MapdayEnd({ fx }: { fx: React.ReactNode }) {
   const day = new Date().toISOString().slice(0, 10);
   const key = `gq.mapday.${day}`;
   const [best] = useState(() => { try { const b = Math.max(total, +(localStorage.getItem(key) ?? 0)); localStorage.setItem(key, String(b)); return b; } catch { return total; } });
-  const text = `Quizellige · ${t('cat.mapday')} ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}\n${grid}\n${t('mapday.total', { n: total })}\n${location.origin.replace(/^https?:\/\//, '')}`;
+  const text = `Tilt! · ${t('cat.mapday')} ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}\n${grid}\n${t('mapday.total', { n: total })}\n${location.origin.replace(/^https?:\/\//, '')}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* refusé */ } };
   return (
     <div className="final panel final-solo">

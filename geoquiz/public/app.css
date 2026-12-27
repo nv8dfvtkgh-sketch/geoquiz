@@ -2793,3 +2793,140 @@ html[data-marks] .opt.bad::after, html[data-marks] .lq-opt.bad::after { content:
 .fans-admin .fans-cover { height: 96px; aspect-ratio: auto; }
 .fans-admin .fans-cover b { font-size: .75rem; font-weight: 600; }
 .cine-txt { height: 96px; overflow: hidden; border-radius: 10px; background: var(--fill); padding: 8px; font-size: .78rem; line-height: 1.3; }
+
+/* ── Design 7 : Tilt! · « Mur de zellige » (décembre 2026) ─────────────────────
+   Les écrans sont des murs de carreaux : couleurs pleines du logo (bleu, vert, jaune,
+   orange), séparées par un joint clair. Pas d'ombres ni de dégradés. L'espace enfants
+   garde son propre style. */
+:root:not([data-look='kids']) {
+  --joint: #E6ECEA;
+  --joint-2: #D5DEDB;
+  --cobalt: #0071E3;
+  --vert: #16A34A;
+  --vert-fonce: #0F7A37; /* vert des carreaux avec texte blanc : contraste 5,5:1 */
+  --safran: #FFC800;
+  --orange: #FF8A1F;
+  --paper: var(--joint);
+  --paper-2: #FFFFFF;
+  --card: #FFFFFF;
+  --fill: var(--joint-2);
+  --ink: #16233B;
+  --ink-2: #4A5872;
+  --border: #16233B1F;
+  --accent: #0071E3;
+  --accent-text: #0A57B8;
+  --good: #16A34A;
+  --shadow: none;
+  --shadow-up: none;
+  --glass: #E6ECEAE6;
+  --glass-strong: #E6ECEAFA;
+  --radius: 10px;
+  --radius-l: 14px;
+  --font-display: 'Baloo 2', 'Baloo Bhaijaan 2', -apple-system, 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look='kids']) {
+    --joint: #0E1726;
+    --joint-2: #22304A;
+    --paper: #0E1726;
+    --paper-2: #18233A;
+    --card: #18233A;
+    --fill: #22304A;
+    --ink: #EEF2F1;
+    --ink-2: #A9B4C6;
+    --border: #EEF2F124;
+    --accent: #2997FF;
+    --accent-text: #6CB6FF;
+    --good: #22C55E;
+    --glass: #0E1726E6;
+    --glass-strong: #0E1726FA;
+  }
+}
+:root:not([data-look='kids']) body { background: var(--paper); }
+
+/* En-tête : le logo animé, le nom en Baloo, plus de motif */
+:root:not([data-look='kids']) .topbar { background-image: none; }
+:root:not([data-look='kids']) .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -.01em; gap: 6px; }
+.tilt-logo { display: block; flex: none; overflow: visible; }
+.tl-ampoule { transform-box: view-box; transform-origin: 50px 76px; transform: rotate(-14deg); }
+.tl-rayon { transform-box: view-box; transform-origin: 50px 44px; }
+.tilt-logo.declic .tl-ampoule { animation: tl-arrive 1.5s cubic-bezier(.3,1.4,.5,1) both; }
+.tilt-logo.declic .tl-qm { stroke-dasharray: 60; animation: tl-trace .45s .35s ease-out both; }
+.tilt-logo.declic .tl-point { transform-box: fill-box; transform-origin: center; animation: tl-point .35s .78s cubic-bezier(.3,1.8,.5,1) both; }
+.tilt-logo.declic .tl-rayon { animation: tl-rayon .4s both; }
+.tilt-logo.declic .tl-r1 { animation-delay: .95s } .tilt-logo.declic .tl-r2 { animation-delay: 1s } .tilt-logo.declic .tl-r3 { animation-delay: 1.05s }
+.tilt-logo.declic .tl-r4 { animation-delay: 1.1s } .tilt-logo.declic .tl-r5 { animation-delay: 1.15s }
+.tilt-logo.declic .tl-verre { animation: tl-flash .6s .9s both; }
+@keyframes tl-arrive { 0% { transform: translateY(-30px) rotate(0); opacity: 0 } 25% { transform: translateY(0) rotate(0); opacity: 1 } 55% { transform: rotate(0) } 75% { transform: rotate(-24deg) } 100% { transform: rotate(-14deg) } }
+@keyframes tl-trace { from { stroke-dashoffset: 60 } to { stroke-dashoffset: 0 } }
+@keyframes tl-point { from { transform: scale(0) } to { transform: scale(1) } }
+@keyframes tl-rayon { from { transform: scale(.5); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes tl-flash { 40% { fill: #FFE680 } }
+@media (prefers-reduced-motion: reduce) { .tilt-logo.declic * { animation: none !important; } }
+
+/* Chargements : le déclic en boucle (public/tilt-charge.svg, animé de l'intérieur) */
+:root:not([data-look='kids']) .loading { width: 72px; height: 72px; margin: 18vh auto; border: 0; border-radius: 0; animation: none; display: block;
+  background: url(/tilt-charge.svg) center / contain no-repeat; }
+:root:not([data-look='kids']) .loading::before, :root:not([data-look='kids']) .loading::after { content: none; }
+
+/* Plus de motif ni d'ombre sur les grandes cartes */
+:root:not([data-look='kids']) .continue-card::after, :root:not([data-look='kids']) .ch-card::after,
+:root:not([data-look='kids']) .lv-block::after, :root:not([data-look='kids']) .today .event-card::after { content: none; }
+
+/* Accueil : carreaux de couleur pleine, joints de 4 px */
+:root:not([data-look='kids']) .hello-text strong { font-size: 1.75rem; font-weight: 800; line-height: 1.05; }
+:root:not([data-look='kids']) .hello-streak { background: var(--card); color: var(--ink); }
+:root:not([data-look='kids']) .search { background: var(--card); border-radius: 10px; }
+:root:not([data-look='kids']) .start-row, :root:not([data-look='kids']) .quick-row,
+:root:not([data-look='kids']) .fam-grid, :root:not([data-look='kids']) .tiles { gap: 4px; }
+:root:not([data-look='kids']) .promo-rail { gap: 4px; }
+:root:not([data-look='kids']) .continue-card, :root:not([data-look='kids']) .express-card,
+:root:not([data-look='kids']) .ch-card, :root:not([data-look='kids']) .fam-card, :root:not([data-look='kids']) .quick,
+:root:not([data-look='kids']) .tile, :root:not([data-look='kids']) .lv-block {
+  border-radius: 8px; box-shadow: inset 0 1px 0 #FFFFFF40, inset 0 -2px 0 #00000014; }
+:root:not([data-look='kids']) .continue-card { background: var(--cobalt); color: #fff; }
+:root:not([data-look='kids']) .continue-card small, :root:not([data-look='kids']) .ch-card small { opacity: 1; }
+:root:not([data-look='kids']) .continue-card.daily { background: var(--safran); color: #2E2400; }
+:root:not([data-look='kids']) .continue-card.daily small { color: #2E2400; }
+:root:not([data-look='kids']) .express-card { background: var(--orange); color: #2B1400; }
+:root:not([data-look='kids']) .express-card small { color: #2B1400; opacity: .9; }
+:root:not([data-look='kids']) .ch-card.daily { background: var(--safran); color: #2E2400; }
+:root:not([data-look='kids']) .ch-card.daily .ch-go { color: #2E2400; }
+:root:not([data-look='kids']) .ch-card.week { background: var(--cobalt); color: #fff; }
+:root:not([data-look='kids']) .ch-card.week .ch-go { color: #0A57B8; }
+:root:not([data-look='kids']) .ch-card.month { background: var(--vert-fonce); color: #fff; }
+:root:not([data-look='kids']) .ch-card.month .ch-go { color: #0F7A37; }
+:root:not([data-look='kids']) .ch-card strong, :root:not([data-look='kids']) .continue-text strong { font-family: var(--font-display); font-weight: 700; }
+:root:not([data-look='kids']) .ch-card .ch-go, :root:not([data-look='kids']) .continue-go { border-radius: 10px; font-family: var(--font-display); }
+:root:not([data-look='kids']) .lv-block { background: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-look='kids']) .lv-block { background: #070D18; } }
+
+/* Jeu : les réponses sont des carreaux du même mur */
+:root:not([data-look='kids']) .options { gap: 4px; }
+:root:not([data-look='kids']) .opt { border: 0; border-radius: 8px; background: var(--card); box-shadow: inset 0 -2px 0 #00000010; }
+:root:not([data-look='kids']) .opt-key { border-radius: 6px; }
+:root:not([data-look='kids']) .opt.good { background: var(--vert-fonce); color: #fff; box-shadow: none; }
+:root:not([data-look='kids']) .opt.bad { background: #FFE3CC; color: #8A3B00; box-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-look='kids']) .opt.bad { background: #5A2A0C; color: #FFD7B8; } }
+:root:not([data-look='kids']) .q-prompt, :root:not([data-look='kids']) .q-target { font-family: var(--font-display); }
+
+/* Chrono : l'anneau du logo, huit carreaux qui s'éteignent un par un */
+:root:not([data-look='kids']) .timer.ring { width: 52px; height: 52px; border-radius: 0; --c: var(--cobalt);
+  clip-path: polygon(50% 0, 85.36% 14.64%, 100% 50%, 85.36% 85.36%, 50% 100%, 14.64% 85.36%, 0 50%, 14.64% 14.64%);
+  background: conic-gradient(var(--c) calc(round(up, var(--p, 1) * 8, 1) * 45deg), var(--joint-2) 0); }
+:root:not([data-look='kids']) .timer.ring::after { content: ''; position: absolute; inset: 0;
+  background: repeating-conic-gradient(from -1.5deg, var(--paper) 0 3deg, transparent 3deg 45deg); }
+:root:not([data-look='kids']) .timer.ring::before { inset: 9px; border-radius: 0; z-index: 1;
+  clip-path: polygon(50% 0, 85.36% 14.64%, 100% 50%, 85.36% 85.36%, 50% 100%, 14.64% 85.36%, 0 50%, 14.64% 14.64%); }
+:root:not([data-look='kids']) .timer.ring .timer-n { z-index: 2; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+:root:not([data-look='kids']) .timer.ring.mid { --c: var(--orange); }
+:root:not([data-look='kids']) .timer.ring.low { --c: #D9480F; }
+
+/* Barre du bas */
+:root:not([data-look='kids']) .bottom-nav { box-shadow: none; border-top: 1px solid var(--joint-2); }
+:root:not([data-look='kids']) .lv-chips { gap: 4px; }
+:root:not([data-look='kids']) .lv-chip { background: var(--cobalt); border-radius: 8px; box-shadow: none; }
+:root:not([data-look='kids']) .lv-chip.green { background: var(--vert-fonce); }
+:root:not([data-look='kids']) .lv-chip.red { background: #C2410C; }
+:root:not([data-look='kids']) .lv-chip.sea { background: #0B6E79; }
+:root:not([data-look='kids']) .opt.bad .opt-key { background: #FFFFFFA6; color: #8A3B00; }

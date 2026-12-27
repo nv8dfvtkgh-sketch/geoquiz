@@ -141,7 +141,7 @@ function SheetHead({ title, total }: { title: string; total?: number }) {
   const { t } = useApp();
   return (
     <header className="ws-head">
-      <div className="ws-brand"><img src="/logo.svg" alt="" width={28} height={28} /> Quizellige</div>
+      <div className="ws-brand"><img src="/logo.svg" alt="" width={28} height={28} /> Tilt!</div>
       <h2>{title}</h2>
       {total !== undefined && (
         <div className="ws-fields">

@@ -183,13 +183,13 @@ function SheetTools({ title, qs, onImport, onPhotos }: { title: string; qs: Edit
       <summary>📊 {t('sheet.summary')}</summary>
       <p className="muted small">{t('sheet.intro')}</p>
       <div className="row-actions">
-        <button type="button" className="btn ghost" onClick={() => download(quizWorkbook(t, '', []), 'quizellige-modele.xlsx')}>⬇️ {t('sheet.template')}</button>
+        <button type="button" className="btn ghost" onClick={() => download(quizWorkbook(t, '', []), 'tilt-modele.xlsx')}>⬇️ {t('sheet.template')}</button>
         <button type="button" className="btn ghost" onClick={async () => {
           // Modèle HTML, dans la langue du joueur.
           const r = await fetch('/quizellige-modele.html');
           if (!r.ok) return;
           const html = (await r.text()).replace('{"v":1,"title":"","lang":"","questions":[]}', JSON.stringify({ v: 1, title: '', lang, questions: [] }));
-          download(new Blob([html], { type: 'text/html' }), 'quizellige-modele.html');
+          download(new Blob([html], { type: 'text/html' }), 'tilt-modele.html');
         }}>⬇️ {t('sheet.templateHtml')}</button>
         <label className="btn primary sheet-file">
           <input type="file" className="sr" accept=".xlsx,.csv,.txt,.html,.htm" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
@@ -529,7 +529,7 @@ export function Admin() {
       if (!r.ok) continue;
       for (const x of r.data.draft.questions) rows.push([q.id, r.data.draft.title, t(`quiz.status.${r.data.status}`), x.text, x.answers[x.correct], ...x.answers.filter((_: string, i: number) => i !== x.correct)]);
     }
-    download(writeXlsx([{ name: 'Quiz', rows, widths: [9, 30, 12, 60, 26, 26, 26, 26], bold: [0] }]), `quizellige-quiz-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    download(writeXlsx([{ name: 'Quiz', rows, widths: [9, 30, 12, 60, 26, 26, 26, 26], bold: [0] }]), `tilt-quiz-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   const tabs = (
     <div className="seg admin-tabs">
@@ -596,7 +596,7 @@ function PlayersAdmin({ pwd }: { pwd: string }) {
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement('a');
     a.href = url;
-    a.download = `quizellige-joueurs-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `tilt-joueurs-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -703,7 +703,7 @@ function FeedbackAdmin({ pwd }: { pwd: string }) {
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement('a');
     a.href = url;
-    a.download = `quizellige-avis-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `tilt-avis-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -782,7 +782,7 @@ function StatsAdmin({ pwd }: { pwd: string }) {
     const rows = [[t('admin.st.game'), t('admin.st.today'), t('admin.st.d7'), t('admin.st.d30'), t('admin.st.total'), t('admin.st.rate'), t('admin.st.good'), t('admin.st.answers'), ...MODES.map((m) => t(`admin.st.mode.${m}`))]];
     for (const g of games) rows.push([name(g.game), g.today, g.d7, g.d30, g.plays, g.rate == null ? '' : Math.round(g.rate * 100), g.ok, g.total, ...MODES.map((m) => g.modes?.[m] ?? 0)]);
     const daysRows = [[t('admin.st.day'), t('admin.st.plays')], ...data.days.map((d: any) => [d.day, d.n])];
-    download(writeXlsx([{ name: t('admin.st.games'), rows: rows.map((r) => r.map(String)), widths: [28, 8, 8, 8, 8, 12, 10, 10, 8, 8, 8], bold: [0] }, { name: t('admin.st.days'), rows: daysRows.map((r: any[]) => r.map(String)), widths: [14, 10], bold: [0] }]), `quizellige-stats-${data.today}.xlsx`);
+    download(writeXlsx([{ name: t('admin.st.games'), rows: rows.map((r) => r.map(String)), widths: [28, 8, 8, 8, 8, 12, 10, 10, 8, 8, 8], bold: [0] }, { name: t('admin.st.days'), rows: daysRows.map((r: any[]) => r.map(String)), widths: [14, 10], bold: [0] }]), `tilt-stats-${data.today}.xlsx`);
   };
   return (
     <div className="stats-admin">
@@ -1285,7 +1285,7 @@ function AdventAdmin({ pwd }: { pwd: string }) {
   const exportXlsx = () => {
     const rows = [[t('adv.a.rank'), t('adv.a.player'), t('adv.a.country'), t('adv.pts'), t('adv.a.time'), t('adv.a.done')], ...data.general.map((r: any) => [r.rank, r.p, r.c ?? '', r.pts, Math.round(r.ms / 1000), r.n])];
     const days = [[t('adv.h.day'), t('adv.h.theme'), t('adv.a.players'), t('adv.a.official'), t('adv.a.avg')], ...data.days.map((d: any) => [d.day, nm(data.themes[d.day - 1]?.n), d.players, d.official, d.avg])];
-    download(writeXlsx([{ name: t('adv.tab.general'), rows: rows.map((r: any[]) => r.map(String)), widths: [8, 24, 8, 10, 10, 10], bold: [0] }, { name: t('adv.a.days'), rows: days.map((r: any[]) => r.map(String)), widths: [8, 36, 10, 10, 10], bold: [0] }]), `quizellige-avent-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    download(writeXlsx([{ name: t('adv.tab.general'), rows: rows.map((r: any[]) => r.map(String)), widths: [8, 24, 8, 10, 10, 10], bold: [0] }, { name: t('adv.a.days'), rows: days.map((r: any[]) => r.map(String)), widths: [8, 36, 10, 10, 10], bold: [0] }]), `tilt-avent-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   const demo = () => { setAdventDemo(day, data.themes); go('advent'); window.scrollTo(0, 0); };
   return (

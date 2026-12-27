@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>
+.a{transform-origin:50px 76px;animation:a 2.4s cubic-bezier(.3,1.4,.5,1) infinite}
+.qm{stroke-dasharray:60;animation:q 2.4s ease-out infinite}
+.point{transform-box:fill-box;transform-origin:center;animation:p 2.4s infinite}
+.rayon{transform-origin:50px 44px;animation:r 2.4s infinite}
+@keyframes a{0%{transform:translateY(-14px) rotate(0);opacity:0}15%{transform:translateY(0) rotate(0);opacity:1}35%{transform:rotate(0)}48%{transform:rotate(-24deg)}62%,88%{transform:rotate(-14deg);opacity:1}100%{transform:rotate(-14deg);opacity:0}}
+@keyframes q{0%,15%{stroke-dashoffset:60}32%,100%{stroke-dashoffset:0}}
+@keyframes p{0%,32%{transform:scale(0)}40%{transform:scale(1.25)}46%,100%{transform:scale(1)}}
+@keyframes r{0%,44%{transform:scale(.4);opacity:0}58%,88%{transform:scale(1);opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.a{transform:rotate(-14deg)}}
+</style><g class="a">
+<g stroke="#FF8A1F" stroke-width="5" stroke-linecap="round"><path class="rayon r1" d="M9 44h8"/><path class="rayon r2" d="M20 17l6 6"/><path class="rayon r3" d="M50 5v8"/><path class="rayon r4" d="M80 17l-6 6"/><path class="rayon r5" d="M83 44h8"/></g>
+<circle class="verre" cx="50" cy="44" r="25" fill="#FFC800"/>
+<path d="M43 64h14v6H43zM44 73h12v5a6 6 0 0 1-12 0z" fill="#16233B"/>
+<path class="qm" d="M41 38a9 9 0 1 1 13 8c-3 1.5-4 3.5-4 6.5" fill="none" stroke="#0071E3" stroke-width="6" stroke-linecap="round"/>
+<circle class="point" cx="50" cy="59" r="3.6" fill="#0071E3"/>
+</g></svg>

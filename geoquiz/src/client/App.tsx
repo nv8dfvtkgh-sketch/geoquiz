@@ -296,7 +296,33 @@ function TopBar() {
   );
 }
 
-/** Logo : la lettre Q en pièces de zellige, étoile au centre (public/logo.svg). */
+/** « Le déclic » : joué une seule fois par visite, à l'ouverture du site. */
+let declicVu = false;
+function premierDeclic(): boolean {
+  if (declicVu) return false;
+  declicVu = true;
+  try {
+    if (sessionStorage.getItem('tilt.declic')) return false;
+    sessionStorage.setItem('tilt.declic', '1');
+  } catch { /* stockage indisponible : on joue quand même une fois */ }
+  return true;
+}
+
+/** Logo Tilt! : une ampoule penchée avec un point d'interrogation (même dessin que public/logo.svg). */
 export function Compass() {
-  return <img src="/logo.svg" width="30" height="30" alt="" className="compass zellige" draggable={false} />;
+  const [declic] = useState(premierDeclic);
+  return (
+    <svg className={`tilt-logo${declic ? ' declic' : ''}`} viewBox="0 0 100 100" width="34" height="34" aria-hidden="true" focusable="false">
+      <g className="tl-ampoule">
+        <g stroke="#FF8A1F" strokeWidth="5" strokeLinecap="round">
+          <path className="tl-rayon tl-r1" d="M9 44h8" /><path className="tl-rayon tl-r2" d="M20 17l6 6" /><path className="tl-rayon tl-r3" d="M50 5v8" />
+          <path className="tl-rayon tl-r4" d="M80 17l-6 6" /><path className="tl-rayon tl-r5" d="M83 44h8" />
+        </g>
+        <circle className="tl-verre" cx="50" cy="44" r="25" fill="#FFC800" />
+        <path className="tl-culot" d="M43 64h14v6H43zM44 73h12v5a6 6 0 0 1-12 0z" fill="#16233B" />
+        <path className="tl-qm" d="M41 38a9 9 0 1 1 13 8c-3 1.5-4 3.5-4 6.5" fill="none" stroke="#0071E3" strokeWidth="6" strokeLinecap="round" />
+        <circle className="tl-point" cx="50" cy="59" r="3.6" fill="#0071E3" />
+      </g>
+    </svg>
+  );
 }

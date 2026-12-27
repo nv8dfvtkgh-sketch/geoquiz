@@ -268,7 +268,7 @@ export class QuizService {
       qt: clean(b?.qt, 30) || undefined,
       hints: Array.isArray(b?.hints) && b.hints.length === 3 && b.hints.every((h: unknown) => clean(h, 80)) ? b.hints.map((h: unknown) => clean(h, 80)) : undefined,
       alts: Array.isArray(b?.alts) ? b.alts.map((x: unknown) => clean(x, 120)).filter(Boolean).slice(0, 8) : undefined,
-      ok: old?.ok ?? noImg, note: old?.note ?? (noImg ? 'Question sans visuel (texte original Quizellige)' : undefined),
+      ok: old?.ok ?? noImg, note: old?.note ?? (noImg ? 'Question sans visuel (texte original Tilt!)' : undefined),
     };
     await this.kv.put(`cine:q:${id}`, meta);
     this.cineCache = null;

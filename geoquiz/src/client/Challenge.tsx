@@ -39,7 +39,7 @@ export function ResultShare() {
   const me = f.players.find((p) => p.id === s.you);
   if (!me || rank < 1) return null;
   const text = [
-    `Quizellige · ${t(`cat.${room.settings.category}`)}`,
+    `Tilt! · ${t(`cat.${room.settings.category}`)}`,
     resultGrid(f.recap, s.you),
     t(rank === 1 ? 'share.rank1' : 'share.rank', { r: rank, n: f.players.length, pts: me.score }),
     location.origin.replace(/^https?:\/\//, ''),

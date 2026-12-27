@@ -374,7 +374,7 @@ export function AdventScreen() {
       <header className="adv-head">
         <button type="button" className="adv-back" onClick={() => { setAdventDemo(null); go('home'); }} aria-label={t('nav.home')}>←</button>
         <div>
-          <span className="adv-brand">Quizellige</span>
+          <span className="adv-brand">Tilt!</span>
           <h1>{t('adv.title')}</h1>
         </div>
         <button type="button" className="adv-sound" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? t('adv.soundOff') : t('adv.soundOn')}>{sound ? '🔔' : '🔕'}</button>
