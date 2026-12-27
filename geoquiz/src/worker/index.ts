@@ -17,6 +17,8 @@ import { catalog, dataReady, ensureRegion, EXTRA_FILES, initData, regionMap, wor
 import { QuickQueue } from '../server/quick';
 import { cleanLang, config, newCode, Room, validSettings, type Conn } from '../server/rooms';
 import { QuizService, quizRoute, safeEqual, type KV } from '../server/quizzes';
+import { FailGuard, isAdminPath } from '../server/guard';
+import { withSecurity } from '../server/headers';
 import { AccountService, accountRoute, type GameResult } from '../server/accounts';
 
 // Types minimaux de la plateforme (pour ne pas dépendre de @cloudflare/workers-types).
@@ -125,6 +127,11 @@ async function createRoom(env: Env, body: any): Promise<string | { error: string
 // ------------------------------------------------------------------ Worker (point d'entrée HTTP)
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    return withSecurity(await handle(request, env));
+  },
+};
+
+async function handle(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const p = url.pathname;
     try {
@@ -149,6 +156,16 @@ export default {
       }
 
       if (p.startsWith('/api/')) {
+        // Espace admin : un appareil qui se trompe 10 fois de mot de passe est bloqué 30 minutes.
+        if (isAdminPath(p)) {
+          const tok = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+          if (tok) {
+            const ok = !!env.ADMIN_PASSWORD && safeEqual(tok, env.ADMIN_PASSWORD);
+            const g = await quizStub(env).fetch('https://quiz/internal/adminguard', { method: 'POST', body: JSON.stringify({ ip: request.headers.get('CF-Connecting-IP') ?? '', ok }) })
+              .then((r) => r.json() as Promise<{ blocked?: boolean }>).catch(() => ({ blocked: false }));
+            if (g.blocked) return json({ error: 'admin.tooMany' }, 429);
+          }
+        }
         await ensureData(env);
         if (p === '/api/advent-preview') {
           const auth = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -235,8 +252,7 @@ export default {
       console.error(e);
       return json({ error: 'server' }, 500);
     }
-  },
-};
+}
 
 // ------------------------------------------------------------------ WebSocket → Conn du moteur
 function acceptSocket(onMsg: (conn: Conn, msg: ClientMsg) => void, onClose: (conn: Conn) => void): Response {
@@ -380,6 +396,7 @@ export class QuickDO {
 // ------------------------------------------------------------------ quiz créés (instance unique)
 export class QuizDO {
   svc: QuizService;
+  guard = new FailGuard();
 
   constructor(private state: DOState, private env: Env) {
     const st = state.storage;
@@ -395,6 +412,10 @@ export class QuizDO {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     // Appels internes (salles, Worker) : jamais exposés au public, l'URL vient du Worker.
+    if (url.hostname === 'quiz' && url.pathname === '/internal/adminguard') {
+      const g = (await request.json()) as { ip?: string; ok?: boolean };
+      return json({ blocked: this.guard.check(String(g.ip ?? '').slice(0, 64) || 'unknown', !!g.ok) });
+    }
     const internal = url.pathname.match(/^\/internal\/(check|content|image|logos|logo|cine|cineimg)$/);
     if (internal && url.hostname === 'quiz') {
       const b = (await request.json()) as { id: string; token?: string; img?: string };
@@ -501,7 +522,7 @@ export class AccountsDO {
       const text = await request.text();
       if (text.length > 8192) throw new SyntaxError('too large');
       return JSON.parse(text);
-    }, auth, pwd ? safeEqual(auth, pwd) : null, url.origin);
+    }, auth, pwd ? safeEqual(auth, pwd) : null, url.origin, request.headers.get('CF-Connecting-IP') ?? '');
     if (!r) return json({}, 404);
     if (r.location) return new Response(null, { status: 302, headers: { Location: r.location, 'Cache-Control': 'no-store' } });
     if (r.text !== undefined) return new Response(r.text, { status: r.status, headers: { 'Content-Type': r.type ?? 'text/plain', 'Cache-Control': 'no-store' } });

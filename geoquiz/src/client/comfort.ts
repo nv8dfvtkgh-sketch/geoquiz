@@ -25,7 +25,7 @@ export function applyComfort(c = loadComfort()) {
     fontAsked = true;
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap';
+    l.href = '/fonts-lisible.css';
     document.head.appendChild(l);
   }
 }

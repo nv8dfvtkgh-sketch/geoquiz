@@ -1,0 +1,16 @@
+# Fichier généré par scripts/headers-file.ts depuis src/server/headers.ts : ne pas modifier à la main.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' wss: ws:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Modèle de quiz téléchargeable : il contient son propre script.
+/quizellige-modele.html
+  ! Content-Security-Policy

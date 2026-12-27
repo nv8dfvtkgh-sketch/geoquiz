@@ -1522,7 +1522,7 @@ export function mapdayQuestions(day = dayKey()): InternalQuestion[] {
       const credit = km <= 150 ? 1 : Math.max(0, 1 - (km - 150) / 2850);
       return { ok: credit >= 0.6, credit: Math.round(credit * 100) / 100, km: Math.round(km) };
     } : q.grade;
-    out.push({ ...q, grade, category: 'mapday', extraParams: { ...(q.extraParams ?? {}), x: MAPDAY_MULT[i] } });
+    out.push({ ...q, grade, category: 'mapday', extraParams: { ...(q.extraParams ?? {}), x: String(MAPDAY_MULT[i]) } });
   }
   return out;
 }

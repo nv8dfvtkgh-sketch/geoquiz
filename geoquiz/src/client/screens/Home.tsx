@@ -144,6 +144,7 @@ function Games() {
   const doneToday = dailyDoneHere();
   return (
     <div className="home home2">
+      <h1 className="sr-only">{t('app.title')}</h1>
       {s.error && <p className="error" role="alert">{t(`err.${s.error}`)}</p>}
       {me ? (
         <div className="hello">

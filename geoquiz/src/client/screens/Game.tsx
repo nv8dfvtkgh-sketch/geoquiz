@@ -315,7 +315,7 @@ function Options({ q, chosen, correctId, wrongId, onPick, hidden, gain }: { q: Q
         // 50/50 : les réponses retirées restent à leur place, barrées.
         if (hidden?.includes(o.id) && !cls) return <button type="button" key={o.id} className="opt gone" disabled aria-hidden="true" style={{ '--i': i } as React.CSSProperties}><span>{o.label}</span></button>;
         return (
-          <button type="button" key={o.id} className={`opt ${cls}`} disabled={!onPick && !cls} onClick={() => onPick?.(o.id)} style={{ '--i': i } as React.CSSProperties} aria-keyshortcuts={String(i + 1)} aria-label={o.label ? `${i + 1}. ${o.label}` : undefined}>
+          <button type="button" key={o.id} className={`opt ${cls}`} disabled={!onPick && !cls} onClick={() => onPick?.(o.id)} style={{ '--i': i } as React.CSSProperties} aria-keyshortcuts={String(i + 1)} aria-label={o.label && o.flag && q.category !== 'higher' ? `${i + 1}. ${o.label}` : undefined}>
             <kbd className="opt-key" aria-hidden="true">{i + 1}</kbd>
             {o.flag && <FlagImg token={o.flag} />}
             {o.label && (!o.flag || q.category === 'higher') && <span dir="auto" className={o.flag ? 'opt-sub' : ''}>{o.label}</span>}

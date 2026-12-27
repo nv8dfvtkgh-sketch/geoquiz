@@ -41,7 +41,7 @@ Le fichier `.gitignore` exclut déjà ce qui est généré (`node_modules`, donn
    | Champ | Valeur |
    |---|---|
    | Nom du projet | `geoquiz` (doit correspondre à `name` dans `wrangler.jsonc`) |
-   | Commande de build | `npm run build:cf` |
+   | Commande de build | `npm run build:cf` (données, puis vérification des types et tests : un test qui échoue bloque la mise en ligne) |
    | Commande de déploiement | `npx wrangler deploy` |
    | Répertoire racine | `/` |
 

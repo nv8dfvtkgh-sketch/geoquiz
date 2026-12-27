@@ -319,6 +319,7 @@
   "err.quiz.forbidden": "No puedes editar este quiz.",
   "err.admin.denied": "Contraseña incorrecta.",
   "err.admin.notConfigured": "El área de administración aún no está activa: añade el secreto ADMIN_PASSWORD en Cloudflare.",
+  "err.admin.tooMany": "Demasiados intentos de contraseña: vuelve a intentarlo en 30 minutos.",
   "game.food.long": "Cuscús, sushi, pad thai… Aparece un plato: encuentra su país de origen o tócalo en el mapa.",
   "game.animals.long": "Canguro, panda, león del Atlas… Encuentra el país del que cada animal es emblema.",
   "game.truefalse.long": "Afirmaciones sobre países, ríos, capitales y monedas. ¿Verdadero o falso? Responde rápido.",

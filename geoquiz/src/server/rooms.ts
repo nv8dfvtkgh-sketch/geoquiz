@@ -206,7 +206,7 @@ export function drawQuestions(settings: Settings, rnd: () => number = Math.rando
   // Calendrier de l'Avent : jamais une case pas encore ouverte (même en changeant les réglages d'une salle).
   if (settings.category === 'advent') { const d = settings.advent ?? 1; return d <= Math.min(adventToday(), 24) ? adventQuestions(d) : []; }
   if (settings.category === 'mapday') return mapdayQuestions();
-  if (settings.category === 'express' || settings.category === 'placement') return expressQuestions(settings.category, settings.difficulty, settings.count, rnd, langs, kids);
+  if (settings.category === 'express' || settings.category === 'placement') return expressQuestions(settings.category as 'express' | 'placement', settings.difficulty, settings.count, rnd, langs, kids);
   if (settings.category === 'survival') return survivalQuestions(rnd);
   if (settings.category === 'trivia') return triviaQuestions(rnd, avoid);
   if (settings.category === 'gm') return gmQuestions(settings.gm?.div ?? 'college', settings.count, rnd, avoid);

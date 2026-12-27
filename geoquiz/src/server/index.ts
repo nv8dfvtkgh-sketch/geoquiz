@@ -18,6 +18,8 @@ import { QuickQueue } from './quick';
 import { cleanLang, config, newCode, Room, validSettings, type Conn } from './rooms';
 import { QuizService, quizRoute, safeEqual, type KV } from './quizzes';
 import { AccountService, accountRoute } from './accounts';
+import { FailGuard, isAdminPath } from './guard';
+import { SECURITY_HEADERS } from './headers';
 
 // ------------------------------------------------------------------ données
 function findRoot(dir: string): string {
@@ -131,9 +133,10 @@ setInterval(() => {
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.woff2': 'font/woff2',
 };
 function send(res: http.ServerResponse, status: number, body: string | Buffer, type = 'application/json', cache = 'no-store') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': type, 'Cache-Control': cache });
   res.end(body);
 }
 function readBody(req: http.IncomingMessage, max = 4096): Promise<string> {
@@ -145,10 +148,22 @@ function readBody(req: http.IncomingMessage, max = 4096): Promise<string> {
   });
 }
 
+/** Adresse de l'appareil : l'en-tête X-Forwarded-For n'est cru que derrière un proxy déclaré (TRUST_PROXY=1). */
+function clientIp(req: http.IncomingMessage): string {
+  const fwd = process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
+  return fwd || req.socket.remoteAddress || '';
+}
+const adminGuard = new FailGuard();
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const p = decodeURIComponent(url.pathname);
   try {
+    // Espace admin : un appareil qui se trompe 10 fois de mot de passe est bloqué 30 minutes.
+    if (isAdminPath(p)) {
+      const tok = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+      if (tok && adminGuard.check(clientIp(req), !!ADMIN_PASSWORD && safeEqual(tok, ADMIN_PASSWORD))) return send(res, 429, JSON.stringify({ error: 'admin.tooMany' }));
+    }
     if (p === '/healthz') return send(res, 200, JSON.stringify({ ok: true, rooms: rooms.size }));
     if (p === '/api/catalog') return send(res, 200, catalogJson, 'application/json', 'public, max-age=300');
     if (p === '/api/tournament') {
@@ -216,7 +231,7 @@ const server = http.createServer(async (req, res) => {
       const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const origin = env.PUBLIC_URL ?? `${req.headers['x-forwarded-proto'] ?? 'http'}://${req.headers.host}`;
       const r = await accountRoute(accounts, req.method ?? 'GET', p, url.searchParams,
-        async () => JSON.parse(await readBody(req, 8192)), auth, ADMIN_PASSWORD ? safeEqual(auth, ADMIN_PASSWORD) : null, origin);
+        async () => JSON.parse(await readBody(req, 8192)), auth, ADMIN_PASSWORD ? safeEqual(auth, ADMIN_PASSWORD) : null, origin, clientIp(req));
       if (r?.location) { res.writeHead(302, { Location: r.location, 'Cache-Control': 'no-store' }); return res.end(); }
       if (r) return send(res, r.status, r.text ?? JSON.stringify(r.json ?? {}), r.type ?? 'application/json');
       return send(res, 404, '{}');
@@ -268,7 +283,7 @@ const server = http.createServer(async (req, res) => {
     // Fichiers statiques, sinon l'application (routes /join/CODE, etc.).
     const file = path.join(PUBLIC, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
     if (file.startsWith(PUBLIC) && !file.startsWith(path.join(PUBLIC, 'data')) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-      const long = /\.(js|css)$/.test(file) && url.searchParams.has('v');
+      const long = (/\.(js|css)$/.test(file) && url.searchParams.has('v')) || /\.woff2$/.test(file);
       return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream', long ? 'public, max-age=31536000, immutable' : 'no-cache');
     }
     let html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');

@@ -302,7 +302,7 @@ test('Crée ton quiz : validation par l’admin, test solo du créateur, photo p
   });
   config.loadQuiz = (id, tok) => svc.playable(id, tok);
   const png = 'data:image/png;base64,' + Buffer.from('fausse image').toString('base64');
-  const q = (text: string, image?: unknown) => ({ text, answers: ['A', 'B', 'C'], correct: 1, image });
+  const q = (text: string, image?: any) => ({ text, answers: ['A', 'B', 'C'], correct: 1, image });
   await assert.rejects(svc.create({ title: 'X', questions: [q('1'), q('2')] }), /quiz.tooFew/);
   const { id, token } = await svc.create({ title: 'Mon quiz', questions: [q('Un ?', { data: png }), q('Deux ?'), q('Trois ?')] });
   assert.equal((await svc.view(id))?.title, undefined, 'invisible avant validation');
@@ -606,7 +606,7 @@ test('Cinéma (texte) : 4 types de questions, une bonne réponse, pas de co-vede
         const f = extras.cinema.films.find((x) => x.id === id)!;
         assert.equal(q.kind, 'mcq');
         assert.equal(q.options!.length, 4);
-        assert.equal(new Set(q.options!.map((o) => o.label.fr)).size, 4, 'choix distincts');
+        assert.equal(new Set(q.options!.map((o) => o.label!.fr)).size, 4, 'choix distincts');
         assert.ok(q.check(q.revealOption!));
         const good = q.options!.find((o) => o.id === q.revealOption)!;
         if (kind === 'actor') { assert.equal(good.target, f.actor); assert.ok(!q.options!.some((o) => f.cast?.includes(o.target))); }
@@ -654,7 +654,7 @@ test('Packs : sciences, sport par discipline, Maroc, code de la route, vocabulai
         const src = packs.flatMap((p) => extras.packs[p]).find((x) => x.id === q.target)!;
         const good = q.options!.find((o) => o.id === q.revealOption)!;
         assert.deepEqual(good.label, src.a[0], 'la première réponse est la bonne');
-        for (const l of ['fr', 'en', 'es', 'ar'] as const) assert.ok(src.q[l] && q.options!.every((o) => o.label[l]), `${src.id} ${l}`);
+        for (const l of ['fr', 'en', 'es', 'ar'] as const) assert.ok(src.q[l] && q.options!.every((o) => o.label?.[l]), `${src.id} ${l}`);
       }
     }
   }
@@ -1502,7 +1502,7 @@ test('les rébus de séries pour ados ne sont pas posés aux enfants', () => {
   for (let n = 0; n < 15; n++) {
     const qs = drawQuestions(s, Math.random, [], ['fr'], true);
     assert.ok(!qs.some((q) => teen.includes(q.target)), 'cible ado tirée pour un enfant');
-    assert.ok(!qs.some((q) => q.options?.some((o) => /Squid|Peaky|Breaking Bad|Walking Dead|Game of Thrones|Trônes/i.test(o.label.fr ?? ''))), 'série ado en piège');
+    assert.ok(!qs.some((q) => q.options?.some((o) => /Squid|Peaky|Breaking Bad|Walking Dead|Game of Thrones|Trônes/i.test(o.label?.fr ?? ''))), 'série ado en piège');
   }
   const big = new Set(Array.from({ length: 30 }, () => drawQuestions(s, Math.random, [], ['fr'], false).map((q) => q.target)).flat());
   assert.ok(teen.some((t) => big.has(t)), 'pour les 13 ans et plus, les rébus restent');
@@ -1578,7 +1578,9 @@ test('Challenge du mois : GTA VI jusqu\'au 20 décembre, réservé aux 13 ans et
   if (activeMonth()) {
     const qs = drawQuestions({ category: 'month', zone: 'world', difficulty: 'medium', qtype: 'mcq', count: 10, timeLimit: 20 } as Settings);
     assert.equal(qs.length, 10);
-    assert.equal(drawQuestions({ category: 'month', zone: 'world', difficulty: 'medium', qtype: 'mcq', count: 10, timeLimit: 20 } as Settings, Math.random, [], [], true).length, 0);
+    // Pour les enfants : rien si le challenge en cours leur est interdit (GTA VI), sinon 10 questions.
+    const kidsOk = !!activeMonth(Date.now(), true);
+    assert.equal(drawQuestions({ category: 'month', zone: 'world', difficulty: 'medium', qtype: 'mcq', count: 10, timeLimit: 20 } as Settings, Math.random, [], [], true).length, kidsOk ? 10 : 0);
   }
 });
 
@@ -1654,7 +1656,7 @@ test("Calendrier de l'Avent : 24 cases de 10 questions, ouverture, points, rattr
   for (let d = 1; d <= 24; d++) {
     const qs = adventQuestions(d);
     assert.equal(qs.length, 10, `case ${d}`);
-    for (const q of qs) assert.equal(new Set(q.options!.map((o) => o.label.fr)).size, 4);
+    for (const q of qs) assert.equal(new Set(q.options!.map((o) => o.label!.fr)).size, 4);
   }
   assert.equal(adventToday(Date.parse('2026-11-30T23:30:00Z')), 0);
   assert.equal(adventToday(Date.parse('2026-12-01T00:30:00Z')), 1);
@@ -1746,7 +1748,7 @@ test("Calendrier de l'Avent : modifications depuis l'administration", async () =
   setAdventOverride(2, edited);
   const drawn = adventQuestions(2);
   assert.equal(drawn.length, 10);
-  assert.ok(drawn[0].prompt?.fr?.startsWith('Question') || JSON.stringify(drawn[0]).includes('Question 0'));
+  assert.ok((drawn[0] as any).prompt?.fr?.startsWith('Question') || JSON.stringify(drawn[0]).includes('Question 0'));
   assert.ok(drawn[0].check(drawn[0].revealOption!));
   await svc.adventEditSave({ day: 2, theme: null, questions: null });
   setAdventOverride(2, await svc.adventEditQuestions(2));
@@ -1886,7 +1888,7 @@ test('Séries : questions sans visuel et traductions anglaise et espagnole', asy
     assert.equal(q.imageRef, undefined);
     assert.equal(q.startStage, 3);
     assert.ok(q.promptText!.en.startsWith('Question EN'));
-    assert.equal(q.options!.find((o) => o.id === q.revealOption)!.label.en, 'The Simpsons');
+    assert.equal(q.options!.find((o) => o.id === q.revealOption)!.label!.en, 'The Simpsons');
     assert.equal(q.fact!.es, 'Dato');
   }
   const t = cineQuestions(list, { count: 2, difficulty: 'hard' }, Math.random).find((q) => q.kind === 'type')!;

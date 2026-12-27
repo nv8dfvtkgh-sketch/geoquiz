@@ -319,6 +319,7 @@
   "err.quiz.forbidden": "Tu ne peux pas modifier ce quiz.",
   "err.admin.denied": "Mot de passe incorrect.",
   "err.admin.notConfigured": "L’espace admin n’est pas encore activé : ajoute le secret ADMIN_PASSWORD sur Cloudflare.",
+  "err.admin.tooMany": "Trop d’essais de mot de passe : réessaie dans 30 minutes.",
   "game.food.long": "Couscous, sushi, pad thaï… Un plat s'affiche : trouve son pays d'origine, ou touche-le sur la carte.",
   "game.animals.long": "Kangourou, panda, lion de l'Atlas… Retrouve le pays dont chaque animal est l'emblème.",
   "game.truefalse.long": "Des affirmations sur les pays, les fleuves, les capitales et les monnaies. Vrai ou faux ? Réponds vite.",

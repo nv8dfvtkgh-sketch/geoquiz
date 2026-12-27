@@ -41,7 +41,7 @@ export interface GameResult {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   kind: 'solo' | 'duel' | 'room';
-  mode: 'classic' | 'battle' | 'teams' | 'buzzer';
+  mode: 'classic' | 'battle' | 'teams' | 'buzzer' | 'salon';
   zone: string;
   lang: string;
   total: number;
@@ -369,23 +369,34 @@ export class AccountService {
     return this.create({ pseudo, age, email, body, oauth: { [t.provider]: t.sub } });
   }
 
-  async login(body: any) {
+  async login(body: any, ip = '') {
     const key = pseudoKey(String(body?.pseudo ?? ''));
     const password = String(body?.password ?? '');
-    // Protection contre les essais en rafale : 10 échecs → 10 minutes d'attente.
-    const lockKey = `fail:${key}`;
-    const fail = (await this.kv.get<{ n: number; until: number }>(lockKey)) ?? { n: 0, until: 0 };
-    if (fail.until > this.now()) throw new AccountError('account.locked');
+    // Protection contre les essais en rafale, comptée par appareil (adresse IP) :
+    // 10 échecs sur un pseudo → 10 minutes d'attente pour cet appareil seulement,
+    // 30 échecs tous pseudos confondus → 30 minutes. Un tiers ne peut donc plus
+    // bloquer le compte d'un autre joueur en tapant de faux mots de passe.
+    const who = ip.slice(0, 64) || 'unknown';
+    const pairKey = `fail:${key}:${who}`;
+    const ipKey = `failip:${who}`;
+    const now = this.now();
+    const fresh = (f: { n: number; until: number; at?: number } | undefined) => (!f || (f.until < now && now - (f.at ?? 0) > 3600_000) ? { n: 0, until: 0, at: now } : f);
+    const pair = fresh(await this.kv.get<{ n: number; until: number; at?: number }>(pairKey));
+    const byIp = fresh(await this.kv.get<{ n: number; until: number; at?: number }>(ipKey));
+    if (pair.until > now || byIp.until > now) throw new AccountError('account.locked');
     const id = key && (await this.kv.get<string>(`pseudo:${key}`));
     const a = id ? await this.get(id) : undefined;
     const ok = !!a && (await this.checkPass(a, password));
     if (!ok || !a) {
-      fail.n++;
-      if (fail.n >= 10) { fail.until = this.now() + 10 * 60000; fail.n = 0; }
-      await this.kv.put(lockKey, fail);
+      pair.n++; pair.at = now;
+      if (pair.n >= 10) { pair.until = now + 10 * 60000; pair.n = 0; }
+      byIp.n++; byIp.at = now;
+      if (byIp.n >= 30) { byIp.until = now + 30 * 60000; byIp.n = 0; }
+      await this.kv.put(pairKey, pair);
+      await this.kv.put(ipKey, byIp);
       throw new AccountError('account.wrong');
     }
-    if (fail.n) await this.kv.delete(lockKey);
+    if (pair.n) await this.kv.delete(pairKey);
     a.lastSeen = this.now();
     await this.save(a);
     return { token: await this.session(a), me: await this.me(a) };
@@ -1192,7 +1203,7 @@ export class AccountService {
   /** Statistiques pour l'administrateur : totaux par jeu (bonnes réponses, mode, langue, heure)
    *  et, quand la partie les donne, résultats question par question. Aucune donnée personnelle. */
   private async recordStats(game: string, b: any) {
-    const ag = (await this.kv.get<GameAgg>(`ag:${game}`)) ?? { plays: 0, ok: 0, total: 0, scoreSum: 0, scored: 0, modes: {}, langs: {}, hours: new Array(24).fill(0) };
+    const ag: GameAgg = (await this.kv.get<GameAgg>(`ag:${game}`)) ?? { plays: 0, ok: 0, total: 0, scoreSum: 0, scored: 0, modes: {}, langs: {}, hours: new Array(24).fill(0) };
     ag.plays++;
     const score = Number(b?.score);
     if (score >= 0 && score <= 1) { ag.scoreSum += score; ag.scored++; }
@@ -1338,7 +1349,7 @@ export interface Routed { status: number; json?: unknown; text?: string; type?: 
 
 export async function accountRoute(
   svc: AccountService, method: string, path: string, query: URLSearchParams,
-  body: () => Promise<any>, bearer: string, adminOk: boolean | null, origin = '',
+  body: () => Promise<any>, bearer: string, adminOk: boolean | null, origin = '', ip = '',
 ): Promise<Routed | null> {
   try {
     if (path === '/api/auth/providers' && method === 'GET') return { status: 200, json: svc.providers() };
@@ -1354,7 +1365,7 @@ export async function accountRoute(
     if (path === '/api/account/oauth' && method === 'GET') return { status: 200, json: await svc.oauthTicket(query.get('ticket') ?? '') };
     if (path === '/api/account/oauth' && method === 'POST') return { status: 200, json: await svc.oauthComplete(await body()) };
     if (path === '/api/account/register' && method === 'POST') return { status: 200, json: await svc.register(await body()) };
-    if (path === '/api/account/login' && method === 'POST') return { status: 200, json: await svc.login(await body()) };
+    if (path === '/api/account/login' && method === 'POST') return { status: 200, json: await svc.login(await body(), ip) };
     if (path === '/api/leaderboard' && method === 'GET') {
       const c = query.get('country') ?? '';
       return { status: 200, json: await svc.leaderboard(bearer || null, /^[A-Z]{2}$/.test(c) ? c : undefined) };
