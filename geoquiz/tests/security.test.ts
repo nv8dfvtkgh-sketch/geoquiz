@@ -48,3 +48,43 @@ test('Connexion : un tiers ne peut plus verrouiller le compte d’un autre joueu
   for (let i = 0; i < 30; i++) await err(() => svc.login({ pseudo: `Inconnu${i}`, password: 'x' }, '8.8.8.8'));
   assert.equal(await err(() => svc.login({ pseudo: 'Yasmine', password: 'secret1' }, '8.8.8.8')), 'account.locked');
 });
+
+test('Collectors : donnés par le serveur, seulement pour le bon défi et pendant sa période', async () => {
+  const { AccountService } = await import('../src/server/accounts');
+  const store = new Map<string, unknown>();
+  const kv = {
+    get: async (k: string) => (store.has(k) ? structuredClone(store.get(k)) : undefined) as any,
+    put: async (k: string, v: unknown) => { store.set(k, structuredClone(v)); },
+    delete: async (k: string) => { store.delete(k); },
+    list: async (p: string) => [...store.keys()].filter((k) => k.startsWith(p)),
+  };
+  let now = Date.UTC(2026, 11, 28, 12); // 28 décembre : challenge du mois Coupe du monde
+  const svc = new AccountService(kv, () => now);
+  const { token } = await svc.register({ pseudo: 'Ilyas', password: 'secret1', age: '18+', email: 'i@x.ma' });
+  const base = { difficulty: 'easy', kind: 'solo', mode: 'classic', zone: 'world', lang: 'fr', accuracy: 50, rank: 1, players: 1 } as const;
+  const album = async () => (await svc.album(await (svc as any).byToken(token), { op: 'get' })).album ?? {};
+  // Le navigateur ne peut pas s'ajouter un collector.
+  const acc = await (svc as any).byToken(token);
+  await assert.rejects(() => svc.album(acc, { op: 'add', id: 'col-wc-2026' }));
+  await svc.album(acc, { op: 'merge', s: { 'col-wc-2026': 1 } });
+  assert.equal((await album())['col-wc-2026'], undefined, 'pas de collector par fusion d’album');
+  // Moins de la moitié juste : rien.
+  let r = await svc.record(token, { ...base, category: 'month', event: 'month-wc-2026', total: 10, correct: 4 });
+  assert.equal(r?.collector, undefined);
+  // Un autre questionnaire (version enfants, autre défi) : pas ce collector.
+  r = await svc.record(token, { ...base, category: 'month', event: 'week-nobel-2026', total: 10, correct: 9 });
+  assert.equal(r?.collector, undefined);
+  // Le bon défi, au moins la moitié juste, pendant la période : le collector Mondial.
+  r = await svc.record(token, { ...base, category: 'month', event: 'month-wc-2026', total: 10, correct: 5 });
+  assert.equal(r?.collector, 'col-wc-2026');
+  assert.equal((await album())['col-wc-2026'], 1);
+  // Une seule fois.
+  r = await svc.record(token, { ...base, category: 'month', event: 'month-wc-2026', total: 10, correct: 10 });
+  assert.equal(r?.collector, undefined);
+  // Après la période : plus de collector Nobel possible.
+  r = await svc.record(token, { ...base, category: 'week', event: 'week-nobel-2026', total: 10, correct: 10 });
+  assert.equal(r?.collector, undefined);
+  now = Date.UTC(2026, 11, 10, 12);
+  r = await svc.record(token, { ...base, category: 'week', event: 'week-nobel-2026', total: 10, correct: 10 });
+  assert.equal(r?.collector, 'col-nobel-2026');
+});

@@ -7,7 +7,7 @@ import { cleanAdventEdit, type AdventEdit, ADVENT_PODIUM, ADVENT_STEPS, ADVENT_Y
 import type { KV } from './quizzes';
 import { gmCalendar, prevSeason } from './gm';
 import { GM_DIVISIONS, GM_LIVE, gmDivisionsFor, gmSemiSpots, type GmDivision, type GmStage } from '../shared/gm';
-import { COLLECTOR_IDS, isUnlocked, LOOK_BY_ID, REFERRAL_COLLECTOR, SERVER_STICKERS, STICKER_IDS, STICKERS, type Look } from '../shared/stickers';
+import { COLLECTOR_IDS, COLLECTOR_MIN, COLLECTORS, isUnlocked, LOOK_BY_ID, REFERRAL_COLLECTOR, SERVER_STICKERS, STICKER_IDS, STICKERS, type Look } from '../shared/stickers';
 
 // ------------------------------------------------------------------ types
 import { AVATARS, BADGES, UNLOCK_AT, type AgeGroup, type CatStats, type ChallengeEntry, type ChallengeView, type Me, type Reward, type Settings } from '../shared/protocol';
@@ -630,6 +630,13 @@ export class AccountService {
         if (pick) { a.album[pick.id] = Math.min(99, (a.album[pick.id] ?? 0) + 1); streakSticker = pick.id; }
       }
     }
+    // Collector du défi de la semaine ou du mois : donné ici par le serveur (jamais par le
+    // navigateur), seulement pendant la période du défi et si au moins la moitié est juste.
+    let collector: string | undefined;
+    if ((r.category === 'week' || r.category === 'month') && correct / total >= COLLECTOR_MIN) {
+      const col = r.event ? COLLECTORS.find((x) => !x.special && x.event === r.event && today >= x.from && today <= x.to) : undefined;
+      if (col) { a.album ??= {}; if (!a.album[col.id]) { a.album[col.id] = 1; collector = col.id; } }
+    }
     if (r.lang && !a.langs.includes(r.lang)) a.langs = [...a.langs, r.lang].slice(0, 8);
     this.updateReview(a, r.items);
     if (typeof r.assignment === 'string' && /^[A-Z0-9]{6}:[0-9a-f]{8}$/.test(r.assignment)) await this.recordAssignment(a, r.assignment, correct, total, Math.round(r.timeMs ?? 0));
@@ -685,7 +692,7 @@ export class AccountService {
     await this.bump('games', 1, r.category);
 
     const lv = levelOf(a.xp);
-    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked, streakSticker, streak: a.days.streak, advent };
+    return { xp, total: a.xp, ...lv, levelUp: lv.level > before, title: titleOf(lv.level), badges: got, best, unlocked, streakSticker, streak: a.days.streak, advent, collector };
   }
 
   // ---------------------------------------------------------------- calendrier de l'Avent
@@ -1089,12 +1096,14 @@ export class AccountService {
     if (op === 'add') {
       if (!a) throw new AccountError('account.signedOut');
       if (!STICKER_IDS.has(id) || SERVER_STICKERS.has(id)) throw new AccountError('album.invalid');
-      a.album![id] = COLLECTOR_IDS.has(id) ? 1 : Math.min(99, (a.album![id] ?? 0) + 1);
+      // Les collectors ne s'ajoutent pas depuis le navigateur : le serveur les donne en fin de défi.
+      if (COLLECTOR_IDS.has(id)) { if (!a.album![id]) throw new AccountError('album.invalid'); return save(); }
+      a.album![id] = Math.min(99, (a.album![id] ?? 0) + 1);
       return save();
     }
     if (op === 'merge') {
       if (!a) throw new AccountError('account.signedOut');
-      for (const [k, n] of Object.entries(b?.s ?? {})) if (STICKER_IDS.has(k) && !SERVER_STICKERS.has(k) && Number.isFinite(+(n as number))) a.album![k] = Math.min(99, Math.max(a.album![k] ?? 0, Math.round(+(n as number))));
+      for (const [k, n] of Object.entries(b?.s ?? {})) if (STICKER_IDS.has(k) && !SERVER_STICKERS.has(k) && !(COLLECTOR_IDS.has(k) && !a.album![k]) && Number.isFinite(+(n as number))) a.album![k] = Math.min(99, Math.max(a.album![k] ?? 0, Math.round(+(n as number))));
       return save();
     }
     if (op === 'gift') {

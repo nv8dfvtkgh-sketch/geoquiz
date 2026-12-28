@@ -69,7 +69,7 @@ Quelle est la vitesse de la lumière dans le vide (environ) ? | 300 000 km/s | 3
 Une source primaire de lumière, c'est… | un objet qui produit sa propre lumière | un objet éclairé | un miroir | la Lune
 La Lune est une source de lumière… | secondaire (elle est éclairée) | primaire | artificielle | électrique
 ## histgeo
-Qui est le prophète de l'islam, au VIIe siècle ? | le prophète Mohammed (Mahomet) | Charlemagne | Saint Paul | Constantin
+Qui est le prophète de l'islam, au VIIe siècle ? | Mohammed (Mahomet) | Charlemagne | Saint Paul | Constantin
 Quelle ville est le premier lieu saint de l'islam ? | La Mecque | Jérusalem | Bagdad | Cordoue
 Quel empire chrétien a Constantinople pour capitale ? | l'Empire byzantin | l'Empire carolingien | l'Empire ottoman | l'Empire romain d'Occident
 En quelle année débute l'hégire ? | 622 | 800 | 1095 | 476
@@ -107,7 +107,7 @@ Quel pays fait partie du Royaume-Uni ? | l'Écosse | l'Irlande (République) | l
 
 ## svt
 ### geologie
-Comment s'appelle le déplacement lent des plaques à la surface de la Terre ? | la tectonique des plaques | l'érosion | la photosynthèse | la marée
+Comment s'appelle le déplacement lent des grands morceaux de la croûte terrestre ? | la tectonique des plaques | l'érosion | la photosynthèse | la marée
 Quel phénomène use et transporte les roches à la surface ? | l'érosion | la fusion | la digestion | la fermentation
 Comment appelle-t-on les débris de roches déposés au fond de l'eau ? | des sédiments | des minéraux fondus | des fossiles vivants | du magma
 Quel instrument enregistre les secousses d'un séisme ? | un sismographe | un baromètre | un thermomètre | un microscope

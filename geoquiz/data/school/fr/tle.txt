@@ -138,7 +138,7 @@ Quelle hormone est libérée en situation de stress aigu ? | l'adrénaline | l'i
 ### mouvement
 Selon la troisième loi de Kepler, T²/a³ est… | constant pour toutes les planètes d'un même astre | variable selon la planète | toujours égal à 1 | nul
 Un projectile lancé sans frottement a une trajectoire… | parabolique | rectiligne | circulaire | elliptique toujours
-Pour un satellite en orbite circulaire, le mouvement est… | circulaire uniforme | rectiligne accéléré | parabolique | immobile
+Pour un satellite en orbite circulaire, le mouvement est… | circulaire uniforme | circulaire accéléré | circulaire ralenti | rectiligne uniforme
 Que dit la poussée d'Archimède ? | un corps immergé subit une force verticale vers le haut égale au poids du fluide déplacé | un corps immergé coule toujours | un fluide n'exerce aucune force | la pression diminue avec la profondeur
 ### energie
 Qu'est-ce que la demi-vie d'un élément radioactif ? | la durée pour que la moitié des noyaux se désintègrent | la moitié de sa masse | la durée de vie d'un atome | la moitié de son énergie
@@ -209,7 +209,7 @@ Quelle est l'expression de la quantité de mouvement ? | p = m × v | p = m × a
 Qu'est-ce que la capacité thermique massique ? | l'énergie pour élever de 1 °C un kilogramme d'une substance | la masse d'un corps chaud | la température de fusion | la puissance d'un radiateur
 Quel phénomène nucléaire se produit au cœur du Soleil ? | la fusion | la fission | la combustion | l'électrolyse
 Quel type de rayonnement radioactif est arrêté par une feuille de papier ? | alpha | gamma | bêta seulement | aucun
-Quelle loi décrit le refroidissement d'un corps dans l'air (modèle simple) ? | la loi de Newton du refroidissement | la loi d'Ohm | la loi de Snell | la loi de Coulomb
+Quelle loi décrit le refroidissement d'un corps dans l'air (modèle simple) ? | la loi de Newton (thermique) | la loi d'Ohm | la loi de Snell | la loi de Coulomb
 
 ## histgeo
 ### xxe

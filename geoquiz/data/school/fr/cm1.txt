@@ -70,13 +70,13 @@ Quel chef gaulois s'est opposé à Jules César ? | Vercingétorix | Clovis | Ch
 Quelle bataille marque la défaite de Vercingétorix en 52 av. J.-C. ? | Alésia | Gergovie | Poitiers | Marignan
 Quel roi des Francs s'est fait baptiser vers 496 ? | Clovis | Charlemagne | Hugues Capet | Louis XIV
 Qui fut couronné empereur en l'an 800 ? | Charlemagne | Clovis | Napoléon | Saint Louis
-Comment appelle-t-on le roi Louis IX ? | Saint Louis | le Roi-Soleil | le Bien-Aimé | le Gros
+Comment appelle-t-on le roi Louis IX ? | Saint Louis | Louis le Grand | Louis le Bien-Aimé | Louis le Gros
 Quel roi a signé l'édit de Nantes en 1598 ? | Henri IV | Louis XIV | François Ier | Louis XVI
 Quel roi est surnommé le Roi-Soleil ? | Louis XIV | Louis XVI | Henri IV | Louis IX
 Quel château Louis XIV a-t-il fait agrandir ? | Versailles | Chambord | Fontainebleau | le Louvre seulement
 Quel roi a protégé Léonard de Vinci et fait construire Chambord ? | François Ier | Henri IV | Louis XIII | Philippe Auguste
 En quelle année a lieu la prise de la Bastille ? | 1789 | 1492 | 1515 | 1815
-Que proclame la Déclaration des droits de l'homme de 1789 ? | les hommes naissent libres et égaux en droits | le roi a tous les pouvoirs | la fin de l'école | la création de l'euro
+Que proclame le grand texte de la Révolution adopté en août 1789 ? | les hommes naissent libres et égaux en droits | le roi a tous les pouvoirs | la fin de l'école | la création de l'euro
 Qui est devenu empereur des Français en 1804 ? | Napoléon Bonaparte | Louis XVI | Charlemagne | Jules Ferry
 Quel texte de Napoléon organise les lois civiles ? | le Code civil | la Magna Carta | l'édit de Nantes | la Constitution de 1958
 Quelle est la devise de la République française ? | Liberté, Égalité, Fraternité | Unité, Travail, Progrès | Paix et Justice | Dieu et mon droit
@@ -142,7 +142,7 @@ En quelle année François Ier remporte-t-il la bataille de Marignan ? | 1515 | 
 Quel artiste italien François Ier a-t-il invité en France ? | Léonard de Vinci | Picasso | Victor Hugo | Molière
 ### revolution
 En quelle année a eu lieu la prise de la Bastille ? | 1789 | 1492 | 1815 | 1914
-Quel texte proclame en 1789 que « les hommes naissent libres et égaux en droits » ? | la Déclaration des droits de l'homme et du citoyen | le Code civil | l'édit de Nantes | la Constitution de 1958
+Quel texte de 1789 affirme que tous naissent libres et égaux ? | la Déclaration des droits de l'homme et du citoyen | le Code civil | l'édit de Nantes | la Constitution de 1958
 ### geographie
 Comment appelle-t-on une ville qui regroupe de nombreuses activités et habitants autour d'elle ? | une métropole | un hameau | un village | une ferme
 Comment appelle-t-on l'endroit où l'on achète beaucoup de produits en un seul lieu ? | un hypermarché | une mairie | une gare | un musée

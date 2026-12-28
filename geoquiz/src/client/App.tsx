@@ -32,7 +32,7 @@ import { AdventScreen } from './screens/Advent';
 import { LogosScreen } from './screens/Logos';
 import { installRipple } from './fx';
 installRipple();
-import { earnCollector, earnSticker, syncAlbum } from './album';
+import { earnSticker, gotCollector, syncAlbum } from './album';
 
 // Écrans moins fréquents : chargés à la demande (morceaux séparés de app.js).
 const Admin = lazy(() => import('./screens/Quizzes').then((m) => ({ default: m.Admin })));
@@ -145,6 +145,8 @@ export function App() {
       if (msg.t === 'reward') {
         setTimeout(refreshMe, 0);
         // 7 jours d'affilée : l'autocollant rare offert par le serveur s'affiche tout de suite.
+        // Collector du défi (donné par le serveur) : affiché après l'autocollant de fin de partie.
+        if (msg.reward.collector) gotCollector(msg.reward.collector);
         if (msg.reward.streakSticker) setTimeout(() => window.dispatchEvent(new CustomEvent('gq:sticker', { detail: { id: msg.reward.streakSticker, isNew: true, streak: msg.reward.streak } })), 3200);
       }
       // Fin de partie : un autocollant pour l'album.
@@ -158,11 +160,6 @@ export function App() {
         const okN = msg.solo ? msg.solo.correct : mine.filter((x) => x.ok).length;
         const totalN = msg.solo ? msg.solo.total : mine.length;
         setTimeout(() => void reportPlay(game, msg.recap.length || msg.solo ? mineOk : undefined, k, { ok: okN, total: totalN, mode: net.kind, qs: mine.filter((x) => !x.id.startsWith('#')) }), 2500);
-        // Défi de la semaine : le collector, une fois, si au moins la moitié est juste.
-        if (game === 'week' || game === 'month') {
-          const ok = msg.solo ? msg.solo.correct : msg.recap.filter((r) => r.results.some((x) => x.id === youId && x.correct)).length;
-          void earnCollector(ok, msg.solo ? msg.solo.total : msg.recap.length, game);
-        }
       }
       // Partie rapide : un adversaire est trouvé, on rejoint le duel créé pour nous.
       if (msg.t === 'matched') {

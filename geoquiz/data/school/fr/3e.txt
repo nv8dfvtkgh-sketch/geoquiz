@@ -134,12 +134,12 @@ Un appareil de 1 000 W fonctionne 2 h. Quelle énergie consomme-t-il ? | 2 kWh |
 
 ## histgeo
 ### monde-actuel
-Quel mur, construit en 1961, séparait Berlin-Est de Berlin-Ouest ? | le mur de Berlin | le mur d'Hadrien | la ligne Maginot | la Grande Muraille
+Quel mur, construit en 1961, coupait en deux une grande ville d'Allemagne ? | le mur de Berlin | le mur d'Hadrien | la ligne Maginot | la Grande Muraille
 Quel traité de 1957 a créé la Communauté économique européenne ? | le traité de Rome | le traité de Versailles | le traité de Maastricht | le traité de Lisbonne
 En quelle année l'Algérie devient-elle indépendante ? | 1962 | 1945 | 1954 | 1830
 ### geographie
 Comment appelle-t-on l'espace autour d'une ville où vivent des personnes qui y travaillent ? | l'aire d'attraction d'une ville | le centre historique | la zone blanche | le littoral
-Quels territoires français sont situés hors d'Europe ? | les territoires ultramarins | les régions alpines | les départements bretons | les métropoles
+Comment appelle-t-on les parties de la France situées hors d'Europe ? | les territoires ultramarins | les régions alpines | les départements bretons | les métropoles
 Combien de régions compte la France métropolitaine depuis 2016 ? | 13 | 22 | 27 | 101
 Qu'est-ce que l'espace productif agricole ? | un espace consacré à la production agricole | une zone commerciale | une zone portuaire | un parc d'attraction
 

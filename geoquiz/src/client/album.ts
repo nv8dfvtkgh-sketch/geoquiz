@@ -1,6 +1,6 @@
 // Album d'autocollants : un autocollant à chaque partie terminée. Sur l'appareil pour les
 // invités ; sur le compte (et l'appareil) pour les joueurs connectés.
-import { albumPageFor, ALBUM, COLLECTOR_MIN, COLLECTORS, SERVER_STICKERS, STICKERS, STICKER_IDS, type Sticker } from '../shared/stickers';
+import { albumPageFor, ALBUM, COLLECTORS, SERVER_STICKERS, STICKERS, STICKER_IDS, type Sticker } from '../shared/stickers';
 import { loadEvents, monthFor, weekFor } from './events';
 import { api, savedAuth } from './account';
 import { addPending, clearPending, loadPending } from './guest';
@@ -63,21 +63,15 @@ export async function earnSticker(key?: string, game?: string) {
   if (tk) void api('/api/album', { body: { op: 'add', id: st.id }, token: tk });
 }
 
-/** Défi de la semaine terminé : le collector de la semaine si au moins la moitié est juste. */
-export async function earnCollector(correct: number, total: number, game: 'week' | 'month' = 'week') {
-  if (!savedAuth()) return;
-  if (!total || correct / total < COLLECTOR_MIN) return;
-  const ev = await loadEvents().catch(() => null);
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' }); // dates des défis : heure du Maroc
-  const c = COLLECTORS.find((x) => x.event === (game === 'month' ? monthFor(ev) : weekFor(ev))?.id && today >= x.from && today <= x.to);
-  if (!c) return;
+/** Collector du défi de la semaine ou du mois : le serveur l'a donné (au moins la moitié juste,
+ *  pendant la période du défi) ; on le colle dans l'album de l'appareil et on le montre. */
+export function gotCollector(id: string) {
+  if (!COLLECTORS.some((x) => x.id === id)) return;
   const a = loadAlbum();
-  if (a[c.id]) return;
-  a[c.id] = 1;
+  if (a[id]) return;
+  a[id] = 1;
   saveAlbum(a);
-  setTimeout(() => window.dispatchEvent(new CustomEvent('gq:sticker', { detail: { id: c.id, isNew: true } })), 2600);
-  const tk = savedAuth();
-  if (tk) void api('/api/album', { body: { op: 'add', id: c.id }, token: tk });
+  setTimeout(() => window.dispatchEvent(new CustomEvent('gq:sticker', { detail: { id, isNew: true } })), 2600);
 }
 
 /** Connexion : l'album de l'appareil et celui du compte sont réunis (le plus grand nombre gagne). */

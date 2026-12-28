@@ -44,7 +44,7 @@ Quels organes produisent les ovules ? | les ovaires | les testicules | l'utérus
 Où se fait la fécondation chez la femme ? | dans une trompe | dans l'utérus | dans l'ovaire | dans le vagin
 Comment s'appelle l'œuf issu de la fécondation ? | la cellule-œuf (zygote) | le gamète | l'embryon de 3 mois | le placenta
 Qu'est-ce qu'une IST ? | une infection sexuellement transmissible | un test de grossesse | un vaccin | une hormone
-Quel système transmet les messages nerveux ? | le système nerveux | le système digestif | le système urinaire | le squelette
+Quel système relie le cerveau aux muscles et aux organes des sens ? | le système nerveux | le système digestif | le système urinaire | le squelette
 Qu'est-ce qu'un réflexe ? | une réponse involontaire et rapide | un mouvement réfléchi | une pensée | une émotion
 Quel organe commande les mouvements volontaires ? | le cerveau | la moelle seule | le cœur | les muscles eux-mêmes
 Comment s'appelle la couche rigide qui forme les plaques de la Terre ? | la lithosphère | l'atmosphère | le noyau | l'hydrosphère
@@ -163,7 +163,7 @@ Quel est le rôle des globules rouges ? | transporter le dioxygène | lutter con
 ### geologie
 Qu'est-ce qu'un magma ? | de la roche fondue en profondeur | une roche sédimentaire | un fossile | un nuage de poussière
 Sur quelle limite de plaques se trouvent beaucoup de volcans explosifs ? | les zones de subduction | les dorsales | le centre des plaques | les déserts
-Quel est le nom de la ceinture de volcans autour du Pacifique ? | la ceinture de feu | la dorsale atlantique | le rift africain | l'arc alpin
+Comment surnomme-t-on l'alignement de volcans tout autour du Pacifique ? | la ceinture de feu | la dorsale atlantique | le rift africain | l'arc alpin
 
 ## physique
 ### chimie

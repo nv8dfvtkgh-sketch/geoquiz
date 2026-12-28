@@ -171,7 +171,7 @@ Que dit le principe d'inertie ? | un objet soumis à des forces qui se compensen
 Comment appelle-t-on l'objet par rapport auquel on décrit un mouvement ? | le référentiel | le vecteur | la trajectoire | la masse
 Quelle est l'expression de la force de gravitation entre deux masses ? | F = G × m₁ × m₂ ÷ d² | F = m × v | F = G × d² | F = m₁ + m₂
 Une balle lâchée sans vitesse tombe. Son mouvement est… | rectiligne accéléré | rectiligne uniforme | circulaire | immobile
-Quelle loi associe action et réaction ? | le principe des actions réciproques | la loi d'Ohm | la loi de Snell-Descartes | la loi de Mariotte
+Quel principe dit que deux objets en interaction exercent l'un sur l'autre des forces opposées ? | le principe des actions réciproques | la loi d'Ohm | la loi de Snell-Descartes | la loi de Mariotte
 Comment appelle-t-on l'ensemble des positions successives d'un point ? | la trajectoire | le référentiel | la vitesse | la force
 Quelle est l'unité de la constante g ? | le N/kg | le kg/N | le m/s | le J
 ### electricite

@@ -333,6 +333,8 @@ export interface Reward {
   badges: string[]; best?: number; unlocked?: 'medium' | 'hard';
   /** Autocollant rare offert pour 7 jours d'affilée (et la série atteinte). */
   streakSticker?: string; streak?: number;
+  /** Collector du défi de la semaine ou du mois, donné par le serveur. */
+  collector?: string;
   /** Calendrier de l'Avent : points de la case (0 = déjà jouée, sans points), cumul, rang général. */
   advent?: { day: number; pts: number; late: boolean; replay: boolean; total: number; rank: number; done: number; stickers: string[] };
 }

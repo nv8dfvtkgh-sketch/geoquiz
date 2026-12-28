@@ -1405,7 +1405,12 @@ export class Room {
         timeMs: res.reduce((t, x) => t + (x?.timeMs ?? (this.settings.timeLimit * 1000)), 0),
         assignment: this.assignment, tournament: this.tournament,
         gm: this.settings.gm?.stage === 'qualif' && this.gmSeason ? { season: this.gmSeason, div: this.settings.gm.div, points: p.score } : undefined,
-        event: this.settings.category === 'event' ? activeEvent()?.id : undefined,
+        event: this.settings.category === 'event' ? activeEvent()?.id
+          // Défi de la semaine ou du mois : l'événement dont viennent vraiment les questions jouées
+          // (le collector doit correspondre au questionnaire, y compris la version enfants).
+          : this.settings.category === 'week' || this.settings.category === 'month'
+            ? extras.events.find((e) => e.kind === this.settings.category && (extras.packs[e.pack] ?? []).some((q) => q.id === this.recap[0]?.q.target))?.id
+            : undefined,
         advent: this.settings.category === 'advent' ? this.settings.advent : undefined,
         items: this.recap.map((x, i) => ({
           c: x.q.category, t: x.q.target.includes('|') && ['trivia', 'gm'].includes(this.settings.category) ? x.q.target.split('|')[1] : x.q.target, ok: !!res[i]?.correct,

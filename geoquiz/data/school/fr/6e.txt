@@ -110,7 +110,7 @@ Quel état de la matière n'a pas de forme propre et occupe tout l'espace dispon
 L'air est-il de la matière ? | oui, il a une masse | non, il ne pèse rien | seulement quand il pleut | seulement en hiver
 Comment s'appelle le passage de l'état solide à l'état liquide ? | la fusion | la solidification | la condensation | la vaporisation
 ### energie
-Quelle forme d'énergie possède un objet en mouvement ? | l'énergie cinétique (de mouvement) | l'énergie chimique | l'énergie nucléaire | aucune énergie
+Quelle forme d'énergie possède un objet en mouvement ? | l'énergie cinétique | l'énergie chimique | l'énergie nucléaire | aucune énergie
 Que transforme un panneau solaire photovoltaïque ? | la lumière en électricité | le vent en chaleur | l'eau en gaz | le charbon en lumière
 ### terre-univers
 Comment s'appelle la couche de gaz qui entoure la Terre ? | l'atmosphère | la lithosphère | le noyau | le manteau
@@ -139,7 +139,7 @@ Avec quel instrument mesure-t-on un volume de liquide ? | une éprouvette gradu�
 Un objet flotte-t-il sur l'eau s'il est moins dense qu'elle ? | oui | non | seulement s'il est rouge | seulement la nuit
 ### energie
 Quelle source d'énergie est fossile ? | le gaz naturel | le soleil | le vent | la biomasse
-Comment appelle-t-on une chaîne qui montre les transformations d'énergie ? | une chaîne d'énergie | une chaîne alimentaire | un circuit fermé | une chaîne de montagnes
+Comment appelle-t-on le schéma qui montre les conversions successives, de la source jusqu'à l'utilisation ? | une chaîne d'énergie | une chaîne alimentaire | un circuit fermé | une chaîne de montagnes
 Que produit une dynamo de vélo quand la roue tourne ? | de l'électricité | du vent | de la chaleur seulement | du son
 Pourquoi isoler les murs d'une maison ? | pour limiter les pertes de chaleur | pour rendre la maison plus lourde | pour avoir plus de lumière | pour faire du bruit
 ### terre-univers

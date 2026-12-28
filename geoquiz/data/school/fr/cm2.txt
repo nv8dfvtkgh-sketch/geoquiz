@@ -62,7 +62,7 @@ Comment s'appelle le milieu de vie d'un être vivant ? | son habitat | son régi
 ## histgeo
 Quelle loi de 1881-1882 rend l'école gratuite, laïque et obligatoire ? | les lois Jules Ferry | le Code civil | l'édit de Nantes | la loi de 1905
 En quelle année les femmes obtiennent-elles le droit de vote en France ? | 1944 | 1789 | 1848 | 1968
-Quelle loi de 1905 sépare les Églises et l'État ? | la loi de séparation des Églises et de l'État | la loi Ferry | la loi Veil | la loi Debré
+Quelle loi de 1905 instaure la laïcité de l'État en France ? | la loi de séparation des Églises et de l'État | la loi Ferry | la loi Veil | la loi Debré
 Quelle invention fait démarrer la révolution industrielle ? | la machine à vapeur | l'ordinateur | l'avion | le téléphone portable
 Quelle ressource fait tourner les usines au XIXe siècle ? | le charbon | le pétrole | le nucléaire | l'énergie solaire
 Quand la Première Guerre mondiale a-t-elle eu lieu ? | 1914-1918 | 1939-1945 | 1870-1871 | 1789-1799
@@ -76,7 +76,7 @@ Le 8 mai commémore… | la victoire de 1945 | l'armistice de 1918 | la fête na
 Quelle monnaie est utilisée en France depuis 2002 ? | l'euro | le franc | la livre | le dollar
 Combien de pays dans l'Union européenne (depuis 2020) ? | 27 | 28 | 12 | 50
 Dans quelle ville siège la Commission européenne ? | Bruxelles | Paris | Berlin | Strasbourg
-Quel moyen de transport relie Paris à Londres sous la Manche ? | le tunnel sous la Manche (Eurostar) | un pont | un téléphérique | un bac à vapeur
+Quel ouvrage permet d'aller en train de France en Angleterre ? | le tunnel sous la Manche (Eurostar) | un pont | un téléphérique | un bac à vapeur
 Qu'est-ce qu'un câble sous-marin ? | un câble au fond de la mer qui transporte Internet | un sous-marin | une ligne de pêche | un pipeline de pétrole
 Quel est l'aéroport le plus fréquenté de France ? | Paris-Charles-de-Gaulle | Lyon | Nice | Marseille
 Qu'est-ce qu'un écoquartier ? | un quartier conçu pour respecter l'environnement | un quartier sans maisons | une zone industrielle | une forêt protégée
